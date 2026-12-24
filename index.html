@@ -10,6 +10,22 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Chalet">
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('chalet.theme');
+                if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+            } catch (e) {}
+        })();
+    </script>
+    <script>
+        // Fires early, so keep it for js/install.js.
+        window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            window.chaletInstallPrompt = e;
+            window.dispatchEvent(new Event('chalet:installable'));
+        });
+    </script>
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -25,7 +41,7 @@
 
     <div id="login-screen" class="d-flex flex-column justify-content-center align-items-center min-vh-100">
         <div class="glass-panel p-5 rounded-5 shadow-lg text-center" style="max-width: 400px; width: 90%;">
-            <div class="login-mark"><i class="bi bi-house-heart-fill"></i></div>
+            <div class="login-mark"><span class="chalet-mark" aria-hidden="true"></span></div>
             <h2 class="fw-bold mb-1">The Chalet</h2>
             <p class="text-secondary mb-4 small">Family member access</p>
             <form id="login-form">
@@ -41,7 +57,7 @@
         <nav class="navbar navbar-expand-lg chalet-navbar sticky-top px-4 py-3 shadow-sm">
             <div class="container-fluid">
                 <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#" data-section="home">
-                    <i class="bi bi-house-door-fill"></i><span>The Chalet</span>
+                    <span class="chalet-mark" aria-hidden="true"></span><span>The Chalet</span>
                 </a>
                 <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                     <span class="navbar-toggler-icon"></span>
@@ -73,6 +89,11 @@
                             </button>
                         </li>
                         <li class="nav-item d-none d-lg-block text-secondary small ps-lg-2" id="user-display-email"></li>
+                        <li class="nav-item">
+                            <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Switch theme" title="Dark mode">
+                                <i class="bi bi-moon-stars-fill"></i>
+                            </button>
+                        </li>
                         <li class="nav-item"><button id="logout-button" class="btn btn-outline-dark rounded-pill px-4 btn-sm">Logout</button></li>
                     </ul>
                 </div>
@@ -89,80 +110,74 @@
             <div class="container-xl">
                 
                 <section id="home-section" class="dashboard-section active fade-in py-2">
-                    <div class="hero-banner mb-5">
+                    <div class="hero-banner home-hero">
                         <div class="hero-bg-img"></div>
-                        <div class="hero-content p-5">
-                            <span class="badge bg-white bg-opacity-25 text-white border border-white border-opacity-50 rounded-pill px-3 py-2 mb-3 backdrop-blur">
-                                <i class="bi bi-house-heart-fill me-2"></i>FAMILY PORTAL
-                            </span>
-                            <h1 class="display-4 fw-bold mb-2" id="welcome-title">Welcome Home.</h1>
-                            <p class="lead opacity-75" style="max-width: 500px;">Check the house status, plan your next trip, or report an issue. The mountains are calling.</p>
+                        <div class="hero-content p-4 p-md-5">
+                            <p class="hero-eyebrow mb-3"><span></span>The Chalet</p>
+                            <h1 class="display-4 fw-bold mb-2" id="welcome-title">Welcome home</h1>
+                            <p class="lead hero-lead mb-0">House status, trips, and family notes — in one place.</p>
                         </div>
                     </div>
 
-                    <p class="section-label mb-3 px-2">At a glance</p>
-                    <div class="row g-4 mb-5">
-                        <div class="col-md-6 col-lg-3">
-                            <div class="card h-100 glass-panel border-0 cursor-pointer p-2 rounded-5" onclick="document.querySelector('[data-section=\'calendar\']').click()">
-                                <div class="card-body p-4">
+                    <div id="install-card" class="home-card install-card d-none">
+                        <img src="./icons/icon-192.png" alt="" class="install-card-icon">
+                        <div class="install-card-text">
+                            <strong>Put the Chalet on your phone</strong>
+                            <span>Opens like an app, straight from your home screen.</span>
+                        </div>
+                        <button type="button" class="btn btn-premium install-card-btn" data-install>Install</button>
+                        <button type="button" id="install-dismiss" class="btn-close install-card-close" aria-label="Hide this"></button>
+                    </div>
+
+                    <div class="home-stack">
+                        <div class="home-block">
+                            <header class="home-block-head">
+                                <p class="section-label mb-1">Today</p>
+                                <h2 class="home-block-title">At a glance</h2>
+                            </header>
+                            <div class="home-glance-grid">
+                                <button type="button" class="home-card home-card-click" onclick="document.querySelector('[data-section=\'calendar\']').click()">
                                     <div class="widget-icon-box widget-trip"><i class="bi bi-calendar-event-fill"></i></div>
                                     <div id="widget-next-trip"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-md-6 col-lg-3">
-                            <div class="card h-100 glass-panel border-0 cursor-pointer p-2 rounded-5" onclick="document.querySelector('[data-section=\'weather\']').click()">
-                                <div class="card-body p-4">
+                                </button>
+                                <button type="button" class="home-card home-card-click" onclick="document.querySelector('[data-section=\'weather\']').click()">
                                     <div class="widget-icon-box widget-weather"><i class="bi bi-cloud-sun-fill"></i></div>
                                     <div id="widget-weather"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-md-6 col-lg-3">
-                            <div class="card h-100 glass-panel border-0 cursor-pointer p-2 rounded-5" onclick="document.querySelector('[data-section=\'stock\']').click()">
-                                <div class="card-body p-4">
+                                </button>
+                                <button type="button" class="home-card home-card-click" onclick="document.querySelector('[data-section=\'stock\']').click()">
                                     <div class="widget-icon-box widget-stock"><i class="bi bi-box-seam-fill"></i></div>
                                     <div id="widget-status"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-md-6 col-lg-3">
-                            <div class="card h-100 glass-panel border-0 cursor-pointer p-2 rounded-5" onclick="document.querySelector('[data-section=\'issues\']').click()">
-                                <div class="card-body p-4">
+                                </button>
+                                <button type="button" class="home-card home-card-click" onclick="document.querySelector('[data-section=\'issues\']').click()">
                                     <div class="widget-icon-box widget-issue"><i class="bi bi-tools"></i></div>
                                     <div id="widget-issues"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div></div>
-                                </div>
+                                </button>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="row g-4 mb-5">
-                        <div class="col-lg-5">
-                            <div class="card glass-panel border-0 h-100 rounded-5 p-2 cursor-pointer" onclick="document.querySelector('[data-section=\'stock\']').click()">
-                                <div class="card-body p-4">
+                        <div class="home-block">
+                            <header class="home-block-head">
+                                <p class="section-label mb-1">House</p>
+                                <h2 class="home-block-title">Notes for the next stay</h2>
+                            </header>
+                            <div class="home-notes-grid">
+                                <button type="button" class="home-card home-card-click home-card-tall" onclick="document.querySelector('[data-section=\'stock\']').click()">
                                     <div class="d-flex align-items-center gap-3 mb-3">
                                         <div class="widget-icon-box widget-stock mb-0"><i class="bi bi-cart3"></i></div>
-                                        <div>
-                                            <h4 class="fw-bold m-0">Shopping list</h4>
+                                        <div class="text-start">
+                                            <h3 class="home-card-title">Shopping list</h3>
                                             <p class="text-secondary small m-0">Empty basics from the stockroom</p>
                                         </div>
                                     </div>
-                                    <div id="shopping-list-widget">
+                                    <div id="shopping-list-widget" class="text-start">
                                         <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
                                     </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-lg-7">
-                            <div class="card glass-panel border-0 h-100 rounded-5 p-2">
-                                <div class="card-body p-4">
+                                </button>
+                                <div class="home-card home-card-tall">
                                     <div class="d-flex align-items-center gap-3 mb-3">
                                         <div class="widget-icon-box widget-board mb-0"><i class="bi bi-chat-quote-fill"></i></div>
                                         <div>
-                                            <h4 class="fw-bold m-0">From the last handover</h4>
+                                            <h3 class="home-card-title">Last handover</h3>
                                             <p class="text-secondary small m-0">Note left for whoever arrives next</p>
                                         </div>
                                     </div>
@@ -172,48 +187,42 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="row g-4">
-                        <div class="col-lg-8">
-                            <div class="card glass-panel border-0 h-100 rounded-5 p-2">
-                                <div class="card-body p-4">
+                        <div class="home-block">
+                            <header class="home-block-head">
+                                <p class="section-label mb-1">Stay</p>
+                                <h2 class="home-block-title">Access &amp; memories</h2>
+                            </header>
+                            <div class="home-stay-grid">
+                                <div class="home-card home-card-tall">
                                     <div class="d-flex align-items-center gap-3 mb-4">
-                                        <div class="bg-opacity-10 rounded-circle p-2" style="background: rgba(47,92,74,0.12); color: #2f5c4a;"><i class="bi bi-wifi fs-4"></i></div>
-                                        <h4 class="fw-bold m-0">WiFi & Access</h4>
+                                        <div class="home-inline-icon"><i class="bi bi-wifi"></i></div>
+                                        <h3 class="home-card-title m-0">WiFi &amp; Access</h3>
+                                        <button type="button" id="wifi-edit" class="btn btn-sm home-copy-btn rounded-circle ms-auto d-none" title="Edit WiFi details" aria-label="Edit WiFi details"><i class="bi bi-pencil"></i></button>
                                     </div>
-                                    <div class="row g-3">
-                                        <div class="col-md-6">
-                                            <div class="bg-white bg-opacity-50 rounded-4 p-3 border border-white">
-                                                <div class="small fw-bold text-secondary mb-1">NETWORK</div>
-                                                <div class="fs-5 fw-bold text-dark">Chalet_Guest_5G</div>
-                                            </div>
+                                    <div class="home-wifi-row">
+                                        <div class="home-inset">
+                                            <div class="small fw-bold text-secondary mb-1">NETWORK</div>
+                                            <div class="fs-5 fw-bold text-break" id="wifi-network">…</div>
                                         </div>
-                                        <div class="col-md-6">
-                                            <div class="bg-white bg-opacity-50 rounded-4 p-3 border border-white d-flex justify-content-between align-items-center">
-                                                <div>
-                                                    <div class="small fw-bold text-secondary mb-1">PASSWORD</div>
-                                                    <div class="fs-5 fw-bold font-monospace text-dark">Mountains2024!</div>
-                                                </div>
-                                                <button type="button" class="btn btn-white shadow-sm rounded-circle" title="Copy password" onclick="navigator.clipboard.writeText('Mountains2024!').then(() => typeof Swal !== 'undefined' && Swal.fire({toast:true,position:'top-end',icon:'success',title:'Password copied',showConfirmButton:false,timer:1500}))"><i class="bi bi-clipboard"></i></button>
+                                        <div class="home-inset d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <div class="small fw-bold text-secondary mb-1">PASSWORD</div>
+                                                <div class="fs-5 fw-bold font-monospace text-break" id="wifi-password">…</div>
                                             </div>
+                                            <button type="button" id="wifi-copy" class="btn btn-sm home-copy-btn rounded-circle flex-shrink-0 d-none" title="Copy password" aria-label="Copy password"><i class="bi bi-clipboard"></i></button>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
-
-                        <div class="col-lg-4">
-                            <div class="card shadow-sm border-0 h-100 rounded-5 overflow-hidden text-white" style="position: relative; min-height: 220px;">
-                                <div style="position: absolute; top:0; left:0; width:100%; height:100%; background: url('photos/chalet2.jpg') center/cover;"></div>
-                                <div style="position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 50%);"></div>
-                                <div class="card-body p-4 d-flex flex-column justify-content-end" style="position: relative; z-index: 2;">
-                                    <div class="bg-white rounded-circle d-flex align-items-center justify-content-center mb-3 shadow-sm" style="width: 48px; height: 48px;">
-                                        <i class="bi bi-images fs-5 text-dark"></i>
+                                <div class="home-gallery-tile home-card-tall">
+                                    <div class="home-gallery-bg"></div>
+                                    <div class="home-gallery-shade"></div>
+                                    <div class="home-gallery-body">
+                                        <div class="home-gallery-mark"><i class="bi bi-images"></i></div>
+                                        <h3 class="fw-bold mb-1">Family Gallery</h3>
+                                        <p class="small opacity-75 mb-3">Relive the best moments from past trips.</p>
+                                        <button type="button" class="btn btn-light rounded-pill fw-bold w-100" onclick="document.querySelector('[data-section=\'gallery\']').click()">Open Gallery</button>
                                     </div>
-                                    <h3 class="fw-bold mb-1" style="text-shadow: 0 2px 4px rgba(0,0,0,0.5);">Family Gallery</h3>
-                                    <p class="small opacity-75 mb-3">Relive the best moments from past trips.</p>
-                                    <button class="btn btn-white text-dark rounded-pill fw-bold w-100" onclick="document.querySelector('[data-section=\'gallery\']').click()">Open Gallery</button>
                                 </div>
                             </div>
                         </div>
@@ -303,9 +312,10 @@
                     <div id="weather-root"></div>
                 </section>
 
-                <section id="stock-section" class="dashboard-section d-none fade-in">
-                    <div class="glass-panel p-4 rounded-5 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <section id="stock-section" class="dashboard-section d-none fade-in stock-stage">
+                    <div class="glass-panel p-4 rounded-5 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3 stock-rise">
                         <div>
+                            <p class="section-label mb-1">Leave checklist</p>
                             <h2 class="fw-bold m-0">The Stockroom</h2>
                             <p class="text-secondary m-0 small">Quick leave check — then sign off.</p>
                         </div>
@@ -320,11 +330,11 @@
                     </div>
 
                     <div class="row g-4 mb-5">
-                        <div class="col-md-6">
-                            <div class="card h-100 shadow-sm glass-panel border-0">
+                        <div class="col-md-6 stock-rise" style="--rise: 1">
+                            <div class="card h-100 shadow-sm glass-panel border-0 stock-card-live">
                                 <div class="card-body p-4">
                                     <div class="d-flex align-items-center gap-3 mb-3">
-                                        <div class="bg-primary bg-opacity-10 p-3 rounded-circle text-primary"><i class="bi bi-basket-fill fs-4"></i></div>
+                                        <div class="bg-primary bg-opacity-10 p-3 rounded-circle text-primary stock-icon-bob"><i class="bi bi-basket-fill fs-4"></i></div>
                                         <h4 class="fw-bold m-0">Laundry</h4>
                                     </div>
                                     <div class="form-check form-switch mb-3">
@@ -342,11 +352,11 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6">
-                            <div class="card h-100 shadow-sm glass-panel border-0">
+                        <div class="col-md-6 stock-rise" style="--rise: 2">
+                            <div class="card h-100 shadow-sm glass-panel border-0 stock-card-live">
                                 <div class="card-body p-4">
                                     <div class="d-flex align-items-center gap-3 mb-3">
-                                        <div class="bg-success bg-opacity-10 p-3 rounded-circle text-success"><i class="bi bi-cup-hot-fill fs-4"></i></div>
+                                        <div class="bg-success bg-opacity-10 p-3 rounded-circle text-success stock-icon-bob"><i class="bi bi-cup-hot-fill fs-4"></i></div>
                                         <h4 class="fw-bold m-0">Arrival Basics</h4>
                                     </div>
                                     <div class="d-flex gap-2 mb-3">
@@ -363,8 +373,8 @@
                             </div>
                         </div>
 
-                        <div class="col-12">
-                            <div class="card shadow-sm glass-panel border-0">
+                        <div class="col-12 stock-rise" style="--rise: 3">
+                            <div class="card shadow-sm glass-panel border-0 stock-card-live">
                                 <div class="card-body p-4">
                                     <h5 class="fw-bold mb-1">Basics</h5>
                                     <p class="text-secondary small mb-4">Tap green if it’s there for the next guests.</p>
@@ -373,8 +383,8 @@
                             </div>
                         </div>
 
-                        <div class="col-12">
-                            <div class="card shadow-sm glass-panel border-0">
+                        <div class="col-12 stock-rise" style="--rise: 4">
+                            <div class="card shadow-sm glass-panel border-0 stock-card-live">
                                 <div class="card-body p-4">
                                     <h5 class="fw-bold mb-1">Before you go</h5>
                                     <p class="text-secondary small mb-4">Three quick checks. That’s it.</p>
@@ -383,8 +393,8 @@
                             </div>
                         </div>
 
-                        <div class="col-12">
-                            <div class="card shadow-sm glass-panel border-0">
+                        <div class="col-12 stock-rise" style="--rise: 5">
+                            <div class="card shadow-sm glass-panel border-0 stock-card-live">
                                 <div class="card-body p-4">
                                     <h5 class="fw-bold mb-1">Note for next guests</h5>
                                     <p class="text-secondary small mb-3">Optional — anything useful to know.</p>
@@ -514,6 +524,34 @@
 
             </div>
         </main>
+
+        <nav class="tab-bar" aria-label="Main">
+            <button type="button" class="tab-item" data-section="home" data-tab="home"><i class="bi bi-house-door-fill" aria-hidden="true"></i><span>Home</span></button>
+            <button type="button" class="tab-item" data-section="calendar" data-tab="calendar"><i class="bi bi-calendar3" aria-hidden="true"></i><span>Calendar</span></button>
+            <button type="button" class="tab-item" data-section="issues" data-tab="issues"><i class="bi bi-clipboard2-pulse" aria-hidden="true"></i><span>Board</span></button>
+            <button type="button" class="tab-item" data-section="stock" data-tab="stock"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Stock</span></button>
+            <button type="button" class="tab-item" data-tab="more" data-bs-toggle="offcanvas" data-bs-target="#more-sheet" aria-controls="more-sheet"><i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span></button>
+        </nav>
+
+        <div class="offcanvas offcanvas-bottom more-sheet" tabindex="-1" id="more-sheet" aria-labelledby="more-sheet-title">
+            <div class="offcanvas-header">
+                <div>
+                    <h5 class="offcanvas-title fw-bold" id="more-sheet-title">More</h5>
+                    <div class="small text-secondary" id="more-user"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body">
+                <button type="button" class="more-item" data-section="weather" data-bs-dismiss="offcanvas"><i class="bi bi-cloud-sun" aria-hidden="true"></i><span>Weather</span></button>
+                <button type="button" class="more-item" data-section="gallery" data-bs-dismiss="offcanvas"><i class="bi bi-images" aria-hidden="true"></i><span>Gallery</span></button>
+                <button type="button" class="more-item" data-section="leaderboard" data-bs-dismiss="offcanvas"><i class="bi bi-trophy" aria-hidden="true"></i><span>Leaderboard</span></button>
+                <hr class="more-divider">
+                <button type="button" class="more-item" id="more-install" data-install data-bs-dismiss="offcanvas"><i class="bi bi-phone" aria-hidden="true"></i><span>Install the app</span></button>
+                <button type="button" class="more-item" id="more-theme" data-proxy="theme-toggle"><i class="bi bi-moon-stars" aria-hidden="true"></i><span>Light / dark mode</span></button>
+                <button type="button" class="more-item" id="more-dev" data-proxy="dev-mode-button" data-bs-dismiss="offcanvas"><i class="bi bi-tools" aria-hidden="true"></i><span>Developer mode</span><span class="more-state" id="more-dev-state">Off</span></button>
+                <button type="button" class="more-item" data-proxy="logout-button" data-bs-dismiss="offcanvas"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Logout</span></button>
+            </div>
+        </div>
     </div>
 
     <div class="modal fade" id="addTripModal" tabindex="-1" aria-hidden="true">
@@ -628,6 +666,33 @@
             </div>
         </div>
     </div>
+
+    <div class="modal fade" id="installModal" tabindex="-1" aria-labelledby="installModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-5 glass-panel">
+                <div class="modal-header border-0 pb-0 pt-4 px-4">
+                    <h4 class="modal-title fw-bold" id="installModalTitle">Install the app</h4>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <ol id="install-steps-ios" class="install-steps d-none">
+                        <li><span class="install-step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 6.5 12 2.8l4 3.7M8 10H5.5v11h13V10H16"/></svg></span><div><strong>Tap Share</strong><span>In Safari. If you can’t see it, tap the ••• button first.</span></div></li>
+                        <li><span class="install-step-icon"><i class="bi bi-plus-square" aria-hidden="true"></i></span><div><strong>Tap Add to Home Screen</strong><span>You may need to scroll down the list.</span></div></li>
+                        <li><span class="install-step-icon"><img src="./icons/apple-touch-icon.png" alt=""></span><div><strong>Tap Add</strong><span>The Chalet icon appears on your home screen.</span></div></li>
+                        <li class="install-note">Opened this from a message or email? Open the link in Safari first. You may need to log in once more in the app.</li>
+                    </ol>
+                    <ol id="install-steps-android" class="install-steps d-none">
+                        <li><span class="install-step-icon"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></span><div><strong>Open the Chrome menu</strong><span>The three dots at the top right.</span></div></li>
+                        <li><span class="install-step-icon"><i class="bi bi-phone" aria-hidden="true"></i></span><div><strong>Tap Add to Home screen</strong><span>On some phones it says Install app.</span></div></li>
+                        <li><span class="install-step-icon"><img src="./icons/icon-192.png" alt=""></span><div><strong>Tap Install</strong><span>The Chalet icon appears with your other apps.</span></div></li>
+                        <li class="install-note">Opened this from a message or email? Open the link in Chrome first.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="offline-banner" class="offline-banner d-none" role="status"><i class="bi bi-wifi-off" aria-hidden="true"></i>You’re offline. Information may be missing or out of date.</div>
 
     <div id="lightbox" class="lightbox-modal" onclick="closeLightbox()">
         <button class="lightbox-close"><i class="bi bi-x-lg"></i></button>

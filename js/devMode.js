@@ -43,12 +43,19 @@ export function isDevMode() {
 
 export function setDevSettings(partial) {
     const next = { ...readRaw(), ...partial };
+    const enabled = Boolean(next.enabled);
+    // When on, always mute family mail + [DEV] prefix (no extra toggles).
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        enabled: Boolean(next.enabled),
-        emailsToSelf: next.emailsToSelf !== false,
-        subjectPrefix: next.subjectPrefix !== false
+        enabled,
+        emailsToSelf: true,
+        subjectPrefix: true
     }));
     return getDevSettings();
+}
+
+/** Flip developer mode on/off. Returns the new settings. */
+export function toggleDevMode() {
+    return setDevSettings({ enabled: !isDevMode() });
 }
 
 /** When emails-to-self is on, only admins receive notify mail. */

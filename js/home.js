@@ -456,7 +456,7 @@ function startLeaderboard() {
 
 export function initHome(user) {
     const welcomeEl = document.getElementById('welcome-title');
-    if (welcomeEl) welcomeEl.textContent = 'Welcome Home.';
+    if (welcomeEl) welcomeEl.textContent = 'Welcome home';
 
     startTripListener();
     startStatusListener();

@@ -155,11 +155,11 @@ function renderEssentials(data) {
         const isStocked = data.supplies && data.supplies[item.key] === true;
         grid.innerHTML += `
         <div class="col-6 col-md-4 col-lg-3">
-            <button onclick="window.toggleSupply('${item.key}')" class="btn w-100 p-3 rounded-4 shadow-sm d-flex flex-column align-items-center justify-content-center gap-2 ${isStocked ? 'btn-success' : 'btn-outline-danger'}" style="height: 110px; transition: all 0.2s;" ${!isAuthorizedToEdit ? 'disabled' : ''}>
-                <i class="bi ${isStocked ? 'bi-check-circle-fill' : 'bi-x-circle'} fs-3"></i>
+            <button onclick="window.toggleSupply('${item.key}')" class="btn stock-tile w-100 p-3 rounded-4 d-flex flex-column align-items-center justify-content-center gap-2 ${isStocked ? 'stock-tile-ok' : 'stock-tile-empty'}" ${!isAuthorizedToEdit ? 'disabled' : ''}>
+                <i class="bi ${isStocked ? 'bi-check-circle' : 'bi-x-circle'} fs-4"></i>
                 <div class="lh-1 text-center">
                     <div class="fw-bold small">${escapeHtml(item.label)}</div>
-                    <div class="badge bg-white text-dark mt-2" style="font-size: 0.6rem;">${isStocked ? 'STOCKED' : 'EMPTY'}</div>
+                    <div class="stock-state-badge mt-2">${isStocked ? 'Stocked' : 'Empty'}</div>
                 </div>
             </button>
         </div>`;
@@ -175,11 +175,11 @@ function renderChecks(data) {
         const ok = data.checks && data.checks[item.key] === true;
         grid.innerHTML += `
         <div class="col-6 col-md-4 col-lg-3">
-            <button onclick="window.toggleCheck('${item.key}')" class="btn w-100 p-3 rounded-4 shadow-sm d-flex flex-column align-items-center justify-content-center gap-2 ${ok ? 'btn-success' : 'btn-outline-warning'}" style="min-height: 100px; transition: all 0.2s;" ${!isAuthorizedToEdit ? 'disabled' : ''}>
-                <i class="bi ${ok ? 'bi-check2-square' : 'bi-square'} fs-3"></i>
+            <button onclick="window.toggleCheck('${item.key}')" class="btn stock-tile w-100 p-3 rounded-4 d-flex flex-column align-items-center justify-content-center gap-2 ${ok ? 'stock-tile-ok' : 'stock-tile-todo'}" ${!isAuthorizedToEdit ? 'disabled' : ''}>
+                <i class="bi ${ok ? 'bi-check2-square' : 'bi-square'} fs-4"></i>
                 <div class="lh-sm text-center">
                     <div class="fw-bold small">${escapeHtml(item.label)}</div>
-                    <div class="badge bg-white text-dark mt-2" style="font-size: 0.6rem;">${ok ? 'DONE' : 'TODO'}</div>
+                    <div class="stock-state-badge mt-2">${ok ? 'Done' : 'To do'}</div>
                 </div>
             </button>
         </div>`;

@@ -77,7 +77,7 @@ function resolveControls(data, id, currentUser) {
             html += `
             <div class="d-flex gap-2 mt-2">
                 <button type="button" onclick="window.confirmResolution('${id}')" class="btn btn-success flex-grow-1 rounded-pill btn-sm fw-bold">Confirm fixed</button>
-                <button type="button" onclick="window.rejectResolution('${id}')" class="btn btn-light text-secondary rounded-pill btn-sm fw-bold">Not yet</button>
+                <button type="button" onclick="window.rejectResolution('${id}')" class="btn vote-btn-idle text-secondary rounded-pill btn-sm fw-bold">Not yet</button>
             </div>`;
         } else {
             html += `<div class="small text-secondary">Waiting for Ben to confirm.</div>`;
@@ -143,17 +143,17 @@ function reactionsBlock(data, id, currentUser) {
         <div class="issue-reaction-list">${list}</div>
         <div class="issue-reaction-chips mb-2">${chips}</div>
         <div class="issue-reaction-compose">
-            <input type="text" class="form-control form-control-sm bg-light border-0 rounded-pill px-3" id="reaction-input-${id}" maxlength="80" placeholder="Short note…" onkeydown="if(event.key==='Enter'){event.preventDefault();window.submitIssueReaction('${id}')}">
+            <input type="text" class="form-control form-control-sm rounded-pill px-3" id="reaction-input-${id}" maxlength="80" placeholder="Short note…" onkeydown="if(event.key==='Enter'){event.preventDefault();window.submitIssueReaction('${id}')}">
             <button type="button" class="btn btn-sm btn-success rounded-pill px-3" onclick="window.submitIssueReaction('${id}')">Post</button>
         </div>
     </div>`;
 }
 
 function renderIssueCard(documentSnapshot, currentUser) {
-    const data = documentSnapshot.data();
-    const id = documentSnapshot.id;
+            const data = documentSnapshot.data();
+            const id = documentSnapshot.id;
     const admin = isAdmin(currentUser.email);
-    const isAuthor = data.userEmail === currentUser.email;
+            const isAuthor = data.userEmail === currentUser.email;
 
     // Visibility
     if (data.status === 'pending' && !admin && !isAuthor) return '';
@@ -161,30 +161,30 @@ function renderIssueCard(documentSnapshot, currentUser) {
     if (boardFilter === 'open' && data.status === 'resolved') return '';
 
     let authorDisplay = familyName(data.userEmail);
-    let avatarIcon = 'bi-person-fill';
-    if (data.isAnonymous) {
-        avatarIcon = 'bi-incognito';
+            let avatarIcon = 'bi-person-fill';
+            if (data.isAnonymous) {
+                avatarIcon = 'bi-incognito';
         authorDisplay = (admin || isAuthor) ? `Anon (${familyName(data.userEmail)})` : 'Anonymous Family Member';
-    }
-
+            }
+            
     const imageHTML = data.imageUrl
         ? `<img src="${escapeHtml(data.imageUrl)}" class="card-img-top" alt="Evidence">`
         : `<div class="photo-placeholder"><i class="bi bi-image text-white opacity-50"></i></div>`;
-
-    const votedBy = data.votedBy || [];
+            
+            const votedBy = data.votedBy || [];
     const downvotedBy = data.downvotedBy || [];
     const hasUpvoted = votedBy.includes(currentUser.email);
     const hasDownvoted = downvotedBy.includes(currentUser.email);
     const upCount = votedBy.length;
     const downCount = downvotedBy.length;
     const netVotes = typeof data.votes === 'number' ? data.votes : (upCount - downCount);
-    const upBtnClass = hasUpvoted ? 'btn-success text-white' : 'btn-light text-secondary';
-    const downBtnClass = hasDownvoted ? 'btn-danger text-white' : 'btn-light text-secondary';
+    const upBtnClass = hasUpvoted ? 'btn-success text-white' : 'vote-btn-idle';
+    const downBtnClass = hasDownvoted ? 'btn-danger text-white' : 'vote-btn-idle';
     const votesDisabled = data.status === 'resolved' ? 'disabled' : '';
 
-    let adminControls = '';
+            let adminControls = '';
     if (admin) {
-        const del = `<button onclick="window.deleteIssue('${id}')" class="btn btn-sm btn-light text-danger rounded-circle shadow-sm" style="width:32px;height:32px;" title="Delete"><i class="bi bi-trash"></i></button>`;
+        const del = `<button onclick="window.deleteIssue('${id}')" class="btn btn-sm vote-btn-idle text-danger rounded-circle shadow-sm" style="width:32px;height:32px;" title="Delete"><i class="bi bi-trash"></i></button>`;
         if (data.status === 'pending') {
             adminControls = `<div class="mt-3 d-flex gap-2"><button onclick="window.approveIssue('${id}')" class="btn btn-success flex-grow-1 rounded-pill btn-sm fw-bold">Approve</button>${del}</div>`;
         } else {
@@ -193,31 +193,31 @@ function renderIssueCard(documentSnapshot, currentUser) {
     }
 
     return `
-    <div class="col-md-6 col-lg-4 fade-in">
-        <div class="card issue-card h-100 shadow-sm glass-panel ${data.status === 'resolved' ? 'issue-card-resolved' : ''}">
-            ${imageHTML}
-            <div class="card-body d-flex flex-column p-4">
+            <div class="col-md-6 col-lg-4 fade-in">
+        <div class="card issue-card h-100 ${data.status === 'resolved' ? 'issue-card-resolved' : ''}">
+                    ${imageHTML}
+                    <div class="card-body d-flex flex-column p-4">
                 <div class="d-flex justify-content-between align-items-start mb-3 gap-2 flex-wrap">
-                    <span class="badge bg-dark bg-opacity-10 text-dark rounded-pill px-3 py-2">${escapeHtml(data.category)}</span>
+                    <span class="badge issue-cat-badge rounded-pill px-3 py-2">${escapeHtml(data.category)}</span>
                     <div class="d-flex flex-wrap gap-1 justify-content-end">${statusBadges(data)}</div>
-                </div>
+                        </div>
                 <h4 class="fw-bold mb-2">${escapeHtml(data.title)}</h4>
                 <p class="text-secondary small mb-4 flex-grow-1">${escapeHtml(data.description)}</p>
-                <div class="d-flex align-items-center justify-content-between pt-3 border-top border-light">
-                    <div class="d-flex align-items-center gap-2">
-                        <div class="bg-light rounded-circle d-flex align-items-center justify-content-center" style="width:32px; height:32px;"><i class="bi ${avatarIcon} text-dark"></i></div>
+                        <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="issue-avatar"><i class="bi ${avatarIcon}"></i></div>
                         <span class="small fw-bold text-secondary">${escapeHtml(authorDisplay)}</span>
-                    </div>
+                            </div>
                     <div class="vote-controls d-flex align-items-center gap-1">
-                        <button onclick="window.castVote('${id}', 'up')" class="btn ${upBtnClass} rounded-pill px-2 py-1 d-flex align-items-center gap-1 border-0 shadow-sm" title="Upvote" ${votesDisabled}>
+                        <button onclick="window.castVote('${id}', 'up')" class="btn ${upBtnClass} rounded-pill px-2 py-1 d-flex align-items-center gap-1 shadow-sm" title="Upvote" ${votesDisabled}>
                             <i class="bi ${hasUpvoted ? 'bi-hand-thumbs-up-fill' : 'bi-hand-thumbs-up'}"></i>
                             <span class="fw-bold small">${upCount}</span>
                         </button>
                         <span class="vote-net fw-bold small px-1 ${netVotes > 0 ? 'text-success' : netVotes < 0 ? 'text-danger' : 'text-secondary'}">${netVotes}</span>
-                        <button onclick="window.castVote('${id}', 'down')" class="btn ${downBtnClass} rounded-pill px-2 py-1 d-flex align-items-center gap-1 border-0 shadow-sm" title="Downvote" ${votesDisabled}>
+                        <button onclick="window.castVote('${id}', 'down')" class="btn ${downBtnClass} rounded-pill px-2 py-1 d-flex align-items-center gap-1 shadow-sm" title="Downvote" ${votesDisabled}>
                             <i class="bi ${hasDownvoted ? 'bi-hand-thumbs-down-fill' : 'bi-hand-thumbs-down'}"></i>
                             <span class="fw-bold small">${downCount}</span>
-                        </button>
+                            </button>
                     </div>
                 </div>
                 ${resolveControls(data, id, currentUser)}
@@ -238,12 +238,13 @@ function paintBoard() {
 
     list.innerHTML = html || `
         <div class="col-12">
-            <div class="glass-panel rounded-5 p-5 text-center text-secondary">
-                ${boardFilter === 'resolved'
+            <div class="glass-panel board-empty rounded-5 p-5 text-center">
+                <span class="chalet-mark chalet-mark-lg d-inline-block mb-3" aria-hidden="true"></span>
+                <p class="mb-0">${boardFilter === 'resolved'
                     ? 'No resolved issues yet — first fix earns bragging rights.'
-                    : 'Nothing open on the board. Peaceful chalet days.'}
-            </div>
-        </div>`;
+                    : 'Nothing open on the board. Peaceful chalet days.'}</p>
+                </div>
+            </div>`;
 }
 
 function wireBoardFilters() {
@@ -284,7 +285,7 @@ const complaintForm = document.getElementById('complaint-form');
 if (complaintForm) {
     complaintForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-
+        
         if (!auth.currentUser) {
             return Swal.fire({
                 title: 'Hold on!',
@@ -294,11 +295,11 @@ if (complaintForm) {
                 customClass: { popup: 'glass-panel' }
             });
         }
-
+        
         const submitBtn = complaintForm.querySelector('button[type="submit"]');
-        submitBtn.disabled = true;
+        submitBtn.disabled = true; 
         submitBtn.textContent = 'Uploading...';
-
+        
         const title = document.getElementById('complaintTitle').value;
         const cat = document.getElementById('complaintCategory').value;
         const desc = document.getElementById('complaintDescription').value;
@@ -307,16 +308,16 @@ if (complaintForm) {
 
         try {
             const imageUrl = await compressAndUpload(originalFile, 'issues');
-
+            
             await addDoc(collection(db, 'complaints'), {
                 title, category: cat, description: desc, isAnonymous: anon,
                 imageUrl, votes: 0, votedBy: [], downvotedBy: [],
                 status: 'pending', timestamp: serverTimestamp(), userEmail: auth.currentUser.email
             });
-
+            
             if (window.bootstrap) bootstrap.Modal.getInstance(document.getElementById('addIssueModal'))?.hide();
             complaintForm.reset();
-            submitBtn.disabled = false;
+            submitBtn.disabled = false; 
             submitBtn.textContent = 'Publish Report';
 
             try {
@@ -344,7 +345,7 @@ if (complaintForm) {
                     customClass: { popup: 'glass-panel' }
                 });
             }
-        } catch (error) {
+        } catch (error) { 
             Swal.fire({
                 title: 'Upload Failed',
                 text: error.message,
@@ -352,7 +353,7 @@ if (complaintForm) {
                 confirmButtonColor: '#1f3d32',
                 customClass: { popup: 'glass-panel' }
             });
-            submitBtn.disabled = false;
+            submitBtn.disabled = false; 
             submitBtn.textContent = 'Publish Report';
         }
     });
@@ -426,15 +427,15 @@ window.castVote = async (id, direction) => {
             customClass: { popup: 'glass-panel' }
         });
     }
-
+    
     const issueRef = doc(db, 'complaints', id);
     const issueSnap = await getDoc(issueRef);
     if (!issueSnap.exists()) return;
 
-    const data = issueSnap.data();
+        const data = issueSnap.data();
     if (data.status === 'resolved') return;
 
-    const myEmail = auth.currentUser.email;
+        const myEmail = auth.currentUser.email;
     const votedBy = data.votedBy || [];
     const downvotedBy = data.downvotedBy || [];
     const hasUp = votedBy.includes(myEmail);

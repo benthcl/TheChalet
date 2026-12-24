@@ -7,10 +7,15 @@ import { initStock, cleanupStock } from './stock.js';
 import { initWeather, refreshWeatherView, cleanupWeather } from './weather.js';
 import {
     canUseDevMode,
-    getDevSettings,
-    setDevSettings,
+    toggleDevMode,
     isDevMode
 } from './devMode.js';
+import { initTheme, toggleTheme } from './theme.js';
+import { initInstall } from './install.js';
+import { initWifi, cleanupWifi } from './wifi.js';
+
+initTheme();
+initInstall();
 
 const SECTION_GROUPS = {
     home: null,
@@ -33,6 +38,7 @@ function syncDevModeUi(userEmail) {
     const admin = canUseDevMode(userEmail);
 
     if (navItem) navItem.classList.toggle('d-none', !admin);
+    document.getElementById('more-dev')?.classList.toggle('d-none', !admin);
     if (!admin) {
         if (banner) banner.classList.add('d-none');
         if (btn) btn.classList.remove('is-on');
@@ -43,49 +49,11 @@ function syncDevModeUi(userEmail) {
     if (btn) {
         btn.classList.toggle('is-on', on);
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.title = on ? 'Developer mode on — click to turn off' : 'Developer mode off — click to turn on';
     }
     if (banner) banner.classList.toggle('d-none', !on);
-}
-
-async function openDevModePanel() {
-    const settings = getDevSettings();
-    const result = await Swal.fire({
-        title: 'Developer mode',
-        html: `
-            <p class="text-start small text-secondary mb-3">
-                Only affects this browser. Family members are unchanged.
-            </p>
-            <label class="d-flex align-items-center gap-2 text-start mb-2">
-                <input type="checkbox" id="devEnabled" ${settings.enabled ? 'checked' : ''}>
-                <span><strong>Developer mode</strong> on</span>
-            </label>
-            <label class="d-flex align-items-center gap-2 text-start mb-2">
-                <input type="checkbox" id="devEmailsToSelf" ${settings.emailsToSelf ? 'checked' : ''}>
-                <span>Emails to me only</span>
-            </label>
-            <label class="d-flex align-items-center gap-2 text-start mb-3">
-                <input type="checkbox" id="devSubjectPrefix" ${settings.subjectPrefix ? 'checked' : ''}>
-                <span>Prefix subjects with [DEV]</span>
-            </label>
-            <p class="text-start small text-secondary mb-0">
-                Live data still writes to Firebase (trips, board, stock).
-            </p>
-        `,
-        showCancelButton: true,
-        confirmButtonText: 'Save',
-        cancelButtonText: 'Cancel',
-        confirmButtonColor: '#1f3d32',
-        customClass: { popup: 'glass-panel' },
-        preConfirm: () => ({
-            enabled: document.getElementById('devEnabled')?.checked === true,
-            emailsToSelf: document.getElementById('devEmailsToSelf')?.checked === true,
-            subjectPrefix: document.getElementById('devSubjectPrefix')?.checked === true
-        })
-    });
-
-    if (!result.isConfirmed || !result.value) return;
-    setDevSettings(result.value);
-    syncDevModeUi(auth.currentUser?.email);
+    const moreState = document.getElementById('more-dev-state');
+    if (moreState) moreState.textContent = on ? 'On' : 'Off';
 }
 
 function setActiveNav(section) {
@@ -99,6 +67,15 @@ function setActiveNav(section) {
     } else {
         document.querySelector(`.nav-link[data-section="${section}"]`)?.classList.add('active');
     }
+
+    // Phone tab bar: sections without their own tab live under "More".
+    const tab = document.querySelector(`.tab-item[data-tab="${section}"]`)
+        || document.querySelector('.tab-item[data-tab="more"]');
+    document.querySelectorAll('.tab-item').forEach(t => {
+        t.classList.toggle('active', t === tab);
+        if (t === tab) t.setAttribute('aria-current', 'page');
+        else t.removeAttribute('aria-current');
+    });
 }
 
 function showSection(section) {
@@ -110,6 +87,7 @@ function showSection(section) {
     if (!targetSection) return;
 
     targetSection.classList.remove('d-none');
+    window.scrollTo({ top: 0, behavior: 'instant' });
     if (section === 'calendar') refreshCalendar();
     if (section === 'weather') refreshWeatherView();
 }
@@ -121,6 +99,8 @@ onAuthStateChanged(auth, (user) => {
         if (dashboard) dashboard.classList.remove('d-none');
         const userDisplay = document.getElementById('user-display-email');
         if (userDisplay) userDisplay.textContent = familyName(user.email);
+        const moreUser = document.getElementById('more-user');
+        if (moreUser) moreUser.textContent = `Signed in as ${familyName(user.email)}`;
 
         syncDevModeUi(user.email);
 
@@ -129,6 +109,7 @@ onAuthStateChanged(auth, (user) => {
         initStock(user);
         initHome(user);
         initWeather();
+        initWifi(user);
     } else {
         if (loginScreen) loginScreen.classList.remove('d-none');
         if (dashboard) dashboard.classList.add('d-none');
@@ -139,6 +120,7 @@ onAuthStateChanged(auth, (user) => {
         cleanupCalendar();
         cleanupStock();
         cleanupWeather();
+        cleanupWifi();
     }
 });
 
@@ -171,7 +153,22 @@ document.getElementById('logout-button')?.addEventListener('click', () => signOu
 
 document.getElementById('dev-mode-button')?.addEventListener('click', () => {
     if (!canUseDevMode(auth.currentUser?.email)) return;
-    openDevModePanel();
+    const next = toggleDevMode();
+    syncDevModeUi(auth.currentUser?.email);
+    Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: next.enabled ? 'info' : 'success',
+        title: next.enabled
+            ? 'Dev mode on — emails only to you'
+            : 'Dev mode off — family emails restored',
+        showConfirmButton: false,
+        timer: 2200
+    });
+});
+
+document.getElementById('theme-toggle')?.addEventListener('click', () => {
+    toggleTheme();
 });
 
 // NAVIGATION
@@ -181,6 +178,21 @@ document.querySelectorAll('[data-section]').forEach(link => {
         showSection(link.dataset.section);
     });
 });
+
+setActiveNav('home');
+
+// "More" rows that reuse the buttons in the top menu
+document.querySelectorAll('[data-proxy]').forEach(row => {
+    row.addEventListener('click', () => document.getElementById(row.dataset.proxy)?.click());
+});
+
+// Offline notice
+function syncOffline() {
+    document.getElementById('offline-banner')?.classList.toggle('d-none', navigator.onLine);
+}
+window.addEventListener('online', syncOffline);
+window.addEventListener('offline', syncOffline);
+syncOffline();
 
 // Close mobile navbar on link click / outside tap
 document.addEventListener('DOMContentLoaded', () => {
