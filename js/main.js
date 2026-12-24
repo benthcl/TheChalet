@@ -24,8 +24,8 @@ const SECTION_GROUPS = {
     weather: 'stay',
     stock: 'stay',
     issues: 'family',
-    gallery: 'family',
-    leaderboard: 'family'
+    gallery: 'family'
+    // leaderboard is paused: leaving it out makes #leaderboard open Home
 };
 
 // DOM ELEMENTS

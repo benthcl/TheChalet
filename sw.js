@@ -1,5 +1,5 @@
 /* The Chalet — service worker for install + app-shell offline. */
-const CACHE = 'chalet-shell-v5';
+const CACHE = 'chalet-shell-v6';
 
 const SHELL = [
   './',

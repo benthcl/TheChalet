@@ -1890,6 +1890,7 @@ body .swal2-container {
     text-align: left;
 }
 .more-item:active { background: var(--inset-bg); }
+.more-item:disabled { opacity: 0.45; background: transparent; }
 .more-item i { color: var(--pine-mid); font-size: 1.2rem; }
 .more-state { margin-left: auto; color: var(--muted); font-size: 0.9rem; }
 .more-divider { margin: 0.4rem 0.75rem; color: var(--muted); opacity: 0.25; }
