@@ -1,7 +1,6 @@
 import { collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, doc, updateDoc, deleteDoc, increment, getDoc, arrayUnion, arrayRemove, deleteField } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 import { ref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js';
 import { db, storage, auth, ADMIN_EMAILS, familyName } from './config.js';
-import { notifyIssue, notifyIssueResolved } from './notify.js';
 
 let unsubscribe = null;
 let boardFilter = 'open'; // 'open' | 'resolved'
@@ -320,31 +319,14 @@ if (complaintForm) {
             submitBtn.disabled = false; 
             submitBtn.textContent = 'Publish Report';
 
-            try {
-                await notifyIssue({
-                    userEmail: auth.currentUser.email,
-                    title,
-                    category: cat,
-                    description: desc,
-                    isAnonymous: anon
-                });
-                Swal.fire({
-                    title: 'Submitted!',
-                    text: 'Your report is pending admin review.',
-                    icon: 'success',
-                    timer: 2200,
-                    showConfirmButton: false,
-                    customClass: { popup: 'glass-panel' }
-                });
-            } catch {
-                Swal.fire({
-                    title: 'Submitted',
-                    text: 'Saved, but the family email could not be queued.',
-                    icon: 'warning',
-                    confirmButtonColor: '#1f3d32',
-                    customClass: { popup: 'glass-panel' }
-                });
-            }
+            Swal.fire({
+                title: 'Submitted!',
+                text: 'Your report is waiting for Ben to approve it.',
+                icon: 'success',
+                timer: 3500,
+                showConfirmButton: false,
+                customClass: { popup: 'glass-panel' }
+            });
         } catch (error) { 
             Swal.fire({
                 title: 'Upload Failed',
@@ -395,7 +377,7 @@ if (resolveForm) {
             resolveForm.reset();
             Swal.fire({
                 title: 'Logged as fixed',
-                text: 'Ben will confirm it, then the family gets the good news.',
+                text: 'Ben will check it and close it.',
                 icon: 'success',
                 timer: 2400,
                 showConfirmButton: false,
@@ -516,30 +498,14 @@ window.confirmResolution = async (id) => {
         resolutionConfirmedBy: auth.currentUser.email
     });
 
-    try {
-        await notifyIssueResolved({
-            resolverEmail: data.resolvedByEmail,
-            title: data.title,
-            category: data.category,
-            note: data.resolutionNote || ''
-        });
-        Swal.fire({
-            title: 'Resolved!',
-            text: `Family email sent — ${familyName(data.resolvedByEmail)} gets the credit.`,
-            icon: 'success',
-            timer: 2400,
-            showConfirmButton: false,
-            customClass: { popup: 'glass-panel' }
-        });
-    } catch {
-        Swal.fire({
-            title: 'Resolved',
-            text: 'Saved, but the family email could not be queued.',
-            icon: 'warning',
-            confirmButtonColor: '#1f3d32',
-            customClass: { popup: 'glass-panel' }
-        });
-    }
+    Swal.fire({
+        title: 'Resolved!',
+        text: `${familyName(data.resolvedByEmail)} gets the credit.`,
+        icon: 'success',
+        timer: 2400,
+        showConfirmButton: false,
+        customClass: { popup: 'glass-panel' }
+    });
 };
 
 window.rejectResolution = async (id) => {

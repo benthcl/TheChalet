@@ -24,7 +24,7 @@
 <div class="grid" id="grid"></div>
 
 <script type="module">
-import { renderBookingEmail, renderHandoverEmail, renderIssueEmail, renderIssueResolvedEmail, renderArrivalReminderEmail, renderLeavingReminderEmail } from './js/emailTemplate.js';
+import { renderBookingEmail, renderHandoverEmail, renderArrivalReminderEmail, renderLeavingReminderEmail } from './js/emailTemplate.js';
 
 // Resolve against wherever this page is served from, so the banner
 // loads both locally and on GitHub Pages.
@@ -70,27 +70,13 @@ const samples = [
         who: 'Susie',
         nextGuestNote: 'Fresh sheets on all the beds.',
         trips, siteUrl, today
-    })],
-    ['Board report', renderIssueEmail({
-        who: 'Jen',
-        title: 'Shower door leaks onto the landing',
-        category: 'Maintenance',
-        description: 'The seal along the bottom of the downstairs shower door has gone. Water runs out onto the wooden floor every time someone uses it. Needs a new strip — a few euros at the hardware shop in town.',
-        siteUrl
-    })],
-    ['Issue resolved', renderIssueResolvedEmail({
-        who: 'Micky',
-        title: 'the upstairs bathroom tap',
-        category: 'Plumbing',
-        note: 'New washer fitted — drips gone.',
-        siteUrl
     })]
 ];
 
 const grid = document.getElementById('grid');
 
 // ?only=2 renders a single sample, handy for side-by-side comparisons.
-const only = Number(new URLSearchParams(location.search).get('only'));
+const only = Number(new URLSearchParams(location.search).get('only') ?? NaN);
 const shown = Number.isInteger(only) && samples[only] ? [samples[only]] : samples;
 
 for (const [label, mail] of shown) {

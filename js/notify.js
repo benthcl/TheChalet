@@ -9,8 +9,6 @@ import {
 import {
     renderBookingEmail,
     renderHandoverEmail,
-    renderIssueEmail,
-    renderIssueResolvedEmail,
     renderSimpleEmail,
     todayLocalIso
 } from './emailTemplate.js';
@@ -109,35 +107,5 @@ export async function notifyHandover({ userEmail, nextGuestNote, shoppingList = 
     await notifyFamily({
         ...mail,
         meta: { type: 'handover', userEmail }
-    });
-}
-
-export async function notifyIssue({ userEmail, title, category, isAnonymous, description = '' }) {
-    const mail = renderIssueEmail({
-        who: isAnonymous ? 'A family member' : familyName(userEmail),
-        title,
-        category,
-        description,
-        siteUrl: SITE_URL
-    });
-
-    await notifyFamily({
-        ...mail,
-        meta: { type: 'issue', userEmail, category }
-    });
-}
-
-export async function notifyIssueResolved({ resolverEmail, title, category, note = '' }) {
-    const mail = renderIssueResolvedEmail({
-        who: familyName(resolverEmail),
-        title,
-        category,
-        note,
-        siteUrl: SITE_URL
-    });
-
-    await notifyFamily({
-        ...mail,
-        meta: { type: 'issue_resolved', resolverEmail, category }
     });
 }

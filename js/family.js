@@ -45,7 +45,7 @@ export const ADMIN_EMAILS = [
 ];
 
 /**
- * Family email list — notified on chalet updates (bookings, handovers, issues).
+ * Family email list — notified on chalet updates (bookings and handovers, not Board reports).
  * Everyone on the list is included, including the person who triggered the update.
  *
  * Sending requires Firebase Extension "Trigger Email from Firestore"
