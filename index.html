@@ -110,36 +110,26 @@
             <div class="container-xl">
                 
                 <section id="home-section" class="dashboard-section active fade-in py-2">
-                    <div class="hero-banner home-hero">
-                        <div class="hero-bg-img"></div>
-                        <div class="hero-content p-4 p-md-5">
-                            <p class="hero-eyebrow mb-3"><span></span>The Chalet</p>
-                            <h1 class="display-4 fw-bold mb-2" id="welcome-title">Welcome home</h1>
-                            <p class="lead hero-lead mb-0">House status, trips, and family notes — in one place.</p>
-                        </div>
-                    </div>
+                    <h1 class="visually-hidden">The Chalet</h1>
+                    <div class="home-stack" id="home-stack">
+                        <div id="my-trip" class="home-card my-trip d-none"></div>
 
-                    <div id="install-card" class="home-card install-card d-none">
-                        <img src="./icons/icon-192.png" alt="" class="install-card-icon">
-                        <div class="install-card-text">
-                            <strong>Put the Chalet on your phone</strong>
-                            <span>Opens like an app, straight from your home screen.</span>
+                        <div class="home-card picker" id="home-picker">
+                            <h2 class="home-block-title" id="picker-title">When would you like to come?</h2>
+                            <div class="picker-month-bar">
+                                <button type="button" class="picker-nav" id="picker-prev" aria-label="Previous month"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                                <div class="picker-month" id="picker-month" aria-live="polite"></div>
+                                <button type="button" class="picker-nav" id="picker-next" aria-label="Next month"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                            </div>
+                            <div class="picker-grid" id="picker-grid"></div>
+                            <div class="picker-visitors" id="picker-visitors"></div>
+                            <p class="picker-summary" id="picker-summary" aria-live="polite"></p>
+                            <button type="button" class="btn btn-premium btn-lg w-100" id="picker-book" disabled>Book these dates</button>
                         </div>
-                        <button type="button" class="btn btn-premium install-card-btn" data-install>Install</button>
-                        <button type="button" id="install-dismiss" class="btn-close install-card-close" aria-label="Hide this"></button>
-                    </div>
 
-                    <div class="home-stack">
-                        <div class="home-block">
-                            <header class="home-block-head">
-                                <p class="section-label mb-1">Today</p>
-                                <h2 class="home-block-title">At a glance</h2>
-                            </header>
+                        <div class="home-block" id="home-today">
+                            <h2 class="home-block-title mb-3">The house today</h2>
                             <div class="home-glance-grid">
-                                <button type="button" class="home-card home-card-click" onclick="document.querySelector('[data-section=\'calendar\']').click()">
-                                    <div class="widget-icon-box widget-trip"><i class="bi bi-calendar-event-fill"></i></div>
-                                    <div id="widget-next-trip"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div></div>
-                                </button>
                                 <button type="button" class="home-card home-card-click" onclick="document.querySelector('[data-section=\'weather\']').click()">
                                     <div class="widget-icon-box widget-weather"><i class="bi bi-cloud-sun-fill"></i></div>
                                     <div id="widget-weather"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div></div>
@@ -155,11 +145,8 @@
                             </div>
                         </div>
 
-                        <div class="home-block">
-                            <header class="home-block-head">
-                                <p class="section-label mb-1">House</p>
-                                <h2 class="home-block-title">Notes for the next stay</h2>
-                            </header>
+                        <div class="home-block" id="home-notes">
+                            <h2 class="home-block-title mb-3">From the last guests</h2>
                             <div class="home-notes-grid">
                                 <button type="button" class="home-card home-card-click home-card-tall" onclick="document.querySelector('[data-section=\'stock\']').click()">
                                     <div class="d-flex align-items-center gap-3 mb-3">
@@ -188,16 +175,11 @@
                             </div>
                         </div>
 
-                        <div class="home-block">
-                            <header class="home-block-head">
-                                <p class="section-label mb-1">Stay</p>
-                                <h2 class="home-block-title">Access &amp; memories</h2>
-                            </header>
-                            <div class="home-stay-grid">
+                        <div id="home-wifi">
                                 <div class="home-card home-card-tall">
                                     <div class="d-flex align-items-center gap-3 mb-4">
                                         <div class="home-inline-icon"><i class="bi bi-wifi"></i></div>
-                                        <h3 class="home-card-title m-0">WiFi &amp; Access</h3>
+                                        <h3 class="home-card-title m-0">WiFi</h3>
                                         <button type="button" id="wifi-edit" class="btn btn-sm home-copy-btn rounded-circle ms-auto d-none" title="Edit WiFi details" aria-label="Edit WiFi details"><i class="bi bi-pencil"></i></button>
                                     </div>
                                     <div class="home-wifi-row">
@@ -214,18 +196,17 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="home-gallery-tile home-card-tall">
-                                    <div class="home-gallery-bg"></div>
-                                    <div class="home-gallery-shade"></div>
-                                    <div class="home-gallery-body">
-                                        <div class="home-gallery-mark"><i class="bi bi-images"></i></div>
-                                        <h3 class="fw-bold mb-1">Family Gallery</h3>
-                                        <p class="small opacity-75 mb-3">Relive the best moments from past trips.</p>
-                                        <button type="button" class="btn btn-light rounded-pill fw-bold w-100" onclick="document.querySelector('[data-section=\'gallery\']').click()">Open Gallery</button>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
+
+                    <div id="install-card" class="home-card install-card d-none">
+                        <img src="./icons/icon-192.png" alt="" class="install-card-icon">
+                        <div class="install-card-text">
+                            <strong>Put the Chalet on your phone</strong>
+                            <span>Opens like an app, straight from your home screen.</span>
+                        </div>
+                        <button type="button" class="btn btn-premium install-card-btn" data-install>Install</button>
+                        <button type="button" id="install-dismiss" class="btn-close install-card-close" aria-label="Hide this"></button>
+                    </div>
                     </div>
                 </section>
 

@@ -99,7 +99,7 @@ html[data-theme="dark"] body::before {
     opacity: 0.07;
 }
 
-h1, h2, h3, h4, .navbar-brand, .fc-toolbar-title, #welcome-title {
+h1, h2, h3, h4, .navbar-brand, .fc-toolbar-title {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
 }
@@ -381,78 +381,6 @@ html[data-theme="dark"] #logout-button:hover {
 }
 
 /* 4. HOME — clear sections, air between blocks */
-.hero-banner {
-    position: relative;
-    overflow: hidden;
-    border-radius: 28px;
-    color: white;
-    background: #121816;
-    box-shadow: 0 18px 40px -12px rgba(0,0,0,0.28);
-    min-height: 260px;
-}
-
-.home-hero {
-    margin-bottom: 2.75rem;
-}
-
-.hero-bg-img {
-    position: absolute;
-    inset: 0;
-    background: url('photos/chalet3.jpg') center/cover no-repeat;
-    opacity: 0.55;
-    transform: scale(1.06);
-}
-
-/* Full-bleed wash so the photo never shows a bright strip under the text block */
-.hero-banner::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border-radius: inherit;
-    pointer-events: none;
-    background:
-        linear-gradient(90deg, rgba(10, 14, 12, 0.55) 0%, rgba(10, 14, 12, 0.2) 55%, rgba(10, 14, 12, 0.35) 100%),
-        linear-gradient(to top, rgba(10, 14, 12, 0.82) 0%, rgba(10, 14, 12, 0.35) 42%, rgba(10, 14, 12, 0.28) 100%);
-}
-
-.hero-content {
-    position: relative;
-    z-index: 2;
-    max-width: 36rem;
-    background: none;
-}
-
-.hero-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.65rem;
-    margin: 0;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: rgba(255, 252, 248, 0.9);
-}
-.hero-eyebrow span {
-    display: inline-block;
-    width: 28px;
-    height: 2px;
-    background: var(--wood);
-    border-radius: 2px;
-}
-
-.hero-lead {
-    max-width: 26rem;
-    opacity: 0.82;
-    font-size: 1.08rem;
-}
-
-#welcome-title {
-    font-weight: 600;
-    text-shadow: 0 2px 20px rgba(0,0,0,0.25);
-}
-
 .home-stack {
     display: flex;
     flex-direction: column;
@@ -482,7 +410,7 @@ html[data-theme="dark"] #logout-button:hover {
 
 .home-glance-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.1rem;
 }
 
@@ -490,13 +418,6 @@ html[data-theme="dark"] #logout-button:hover {
     display: grid;
     grid-template-columns: 1fr 1.15fr;
     gap: 1.1rem;
-}
-
-.home-stay-grid {
-    display: grid;
-    grid-template-columns: 1.35fr 1fr;
-    gap: 1.1rem;
-    align-items: stretch;
 }
 
 .home-card {
@@ -562,60 +483,11 @@ html[data-theme="dark"] .home-inline-icon {
     flex-shrink: 0;
 }
 
-.home-gallery-tile {
-    position: relative;
-    overflow: hidden;
-    color: #fff;
-    border-radius: 22px;
-    min-height: 240px;
-    border: 1px solid var(--panel-border);
-    box-shadow: var(--glass-shadow);
-}
-
-.home-gallery-bg {
-    position: absolute;
-    inset: 0;
-    background: url('photos/chalet2.jpg') center/cover;
-}
-
-.home-gallery-shade {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.18) 55%);
-}
-
-.home-gallery-body {
-    position: relative;
-    z-index: 2;
-    height: 100%;
-    min-height: 240px;
-    padding: 1.35rem 1.4rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-}
-
-.home-gallery-mark {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: #fff;
-    color: #1c2420;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.2rem;
-    margin-bottom: 0.85rem;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.2);
-}
-
 @media (max-width: 991.98px) {
     .home-glance-grid { grid-template-columns: 1fr 1fr; }
-    .home-notes-grid,
-    .home-stay-grid { grid-template-columns: 1fr; }
+    .home-notes-grid { grid-template-columns: 1fr; }
     .home-wifi-row { grid-template-columns: 1fr; }
     .home-stack { gap: 2.15rem; }
-    .home-hero { margin-bottom: 2rem; }
 }
 
 @media (max-width: 575.98px) {
@@ -1648,8 +1520,6 @@ html[data-theme="dark"] .btn-success {
 @media (max-width: 768px) {
     .chalet-navbar { margin: 10px; border-radius: 16px; }
     
-    .hero-content { padding: 2rem !important; }
-    h1.display-4 { font-size: 2.35rem; }
 
     #calendar { padding: 10px; min-height: auto; }
     .fc-header-toolbar { flex-direction: column; gap: 15px; margin-bottom: 1.5rem !important; }
@@ -2033,7 +1903,6 @@ html[data-theme="dark"] #installModal .btn-close { filter: invert(1) grayscale(1
     display: flex;
     align-items: center;
     gap: 1rem;
-    margin-bottom: 2rem;
     padding-right: 3.25rem;
 }
 .install-card-icon { width: 52px; height: 52px; border-radius: 13px; }
@@ -2093,3 +1962,56 @@ html[data-theme="dark"] #installModal .btn-close { filter: invert(1) grayscale(1
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 .offline-banner i { margin-right: 0.5rem; }
+
+/* HOME — my trip and date picker */
+.my-trip { border-left: 6px solid var(--wood); font-size: 1.1rem; }
+.my-trip .home-block-title { margin-bottom: 0.5rem; }
+.my-trip-dates { font-size: 1.2rem; font-weight: 600; }
+.my-trip-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; }
+.my-trip-actions .btn { flex: 1 1 14rem; }
+.my-trip-alt {
+    border: 2px solid var(--pine-mid);
+    border-radius: 999px;
+    color: var(--pine);
+    font-weight: 600;
+}
+.my-trip-alt:hover,
+.my-trip-alt:active { background: var(--inset-bg) !important; color: var(--pine) !important; border-color: var(--pine) !important; }
+
+.picker { width: 100%; max-width: 40rem; margin-inline: auto; }
+.picker-month-bar { display: flex; align-items: center; justify-content: space-between; margin: 1rem 0 0.5rem; }
+.picker-month { font-size: 1.2rem; font-weight: 600; }
+.picker-nav {
+    width: 48px; height: 48px;
+    border: 1px solid var(--panel-border);
+    border-radius: 50%;
+    background: var(--inset-bg);
+    color: var(--ink);
+    font-size: 1.2rem;
+}
+.picker-nav:disabled { opacity: 0.35; }
+
+.picker-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.picker-weekday { padding: 0.4rem 0; text-align: center; font-size: 0.9rem; color: var(--muted); }
+.picker-day {
+    height: 48px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink);
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+.picker-day:disabled { color: var(--muted); opacity: 0.45; }
+.picker-day.is-today { border-color: var(--pine-soft); }
+.picker-day.is-visited { background: var(--wood-soft); }
+.picker-day.is-between { background: var(--mist-deep); border-color: var(--pine-soft); }
+.picker-day.is-chosen { background: var(--pine); color: var(--body-base); font-weight: 700; }
+.picker-day:focus-visible,
+.picker-nav:focus-visible { outline: 3px solid var(--pine-mid); outline-offset: 2px; }
+
+.picker-visitors { margin-top: 1rem; font-size: 1rem; }
+.picker-visitors ul { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.picker-visitors li { margin-bottom: 0.35rem; padding-left: 0.7rem; border-left: 6px solid var(--wood-soft); }
+.picker-summary { margin: 1.1rem 0; font-size: 1.15rem; font-weight: 600; }

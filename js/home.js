@@ -4,13 +4,17 @@ import {
     SUPPLY_KEYS, CHECK_KEYS, supplyLabel, checkLabel,
     countMissingSupplies, countFailedChecks
 } from './houseChecklist.js';
+import { todayLocalIso } from './emailTemplate.js';
+import { initBooking, setBookings, formatStay, isMine } from './booking.js';
+import { openTripEditor } from './calendar.js';
 
+let currentUser = null;
+let houseSupplies = null; // null until known
 let unsubTrip = null;
 let unsubStatus = null;
 let unsubIssues = null;
 let unsubBoard = null;
 let unsubHandovers = null;
-let unsubBookingsLb = null;
 let unsubLastHandover = null;
 
 /** Cached players for profile clicks */
@@ -49,7 +53,7 @@ function displayName(email) {
 }
 
 function todayStr() {
-    return new Date().toISOString().split('T')[0];
+    return todayLocalIso();
 }
 
 function addDays(dateStr, days) {
@@ -435,12 +439,6 @@ function renderLeaderboard() {
 function startLeaderboard() {
     if (unsubBoard) unsubBoard();
     if (unsubHandovers) unsubHandovers();
-    if (unsubBookingsLb) unsubBookingsLb();
-
-    unsubBookingsLb = onSnapshot(collection(db, 'bookings'), (snap) => {
-        leaderboardState.bookings = snap.docs.map(d => d.data());
-        renderLeaderboard();
-    });
 
     unsubBoard = onSnapshot(collection(db, 'complaints'), (snap) => {
         leaderboardState.issues = snap.docs.map(d => d.data());
@@ -450,13 +448,18 @@ function startLeaderboard() {
     unsubHandovers = onSnapshot(collection(db, 'handover_reports'), (snap) => {
         leaderboardState.handovers = snap.docs.map(d => d.data());
         renderLeaderboard();
+        renderMyTrip();
     });
 }
 
 
 export function initHome(user) {
-    const welcomeEl = document.getElementById('welcome-title');
-    if (welcomeEl) welcomeEl.textContent = 'Welcome home';
+    currentUser = user;
+    houseSupplies = null;
+    leaderboardState.bookings = [];
+    leaderboardState.handovers = [];
+    renderMyTrip();
+    initBooking(user);
 
     startTripListener();
     startStatusListener();
@@ -498,36 +501,112 @@ function startShoppingAndNoteWidgets() {
 }
 
 function startTripListener() {
-    const today = new Date().toISOString().split('T')[0];
-    const q = query(collection(db, 'bookings'), orderBy('startDate', 'asc'));
-
     if (unsubTrip) unsubTrip();
 
-    unsubTrip = onSnapshot(q, (snapshot) => {
-        let nextTrip = null;
-        snapshot.forEach(docSnap => {
-            const b = docSnap.data();
-            if (!nextTrip && b.endDate >= today) nextTrip = b;
-        });
-
-        const el = document.getElementById('widget-next-trip');
-        if (!el) return;
-
-        if (nextTrip) {
-            const isNow = (today >= nextTrip.startDate && today <= nextTrip.endDate);
-            const label = isNow ? 'HAPPENING NOW' : 'NEXT UP';
-            const colorClass = isNow ? 'text-success' : '';
-            const colorStyle = isNow ? '' : 'color: var(--pine-mid);';
-
-            el.innerHTML = `
-                <div class="small fw-bold mb-1 ${colorClass}" style="${colorStyle}">${label}</div>
-                <div class="fw-bold fs-5 text-dark text-truncate">${escapeHtml(nextTrip.title)}</div>
-                <div class="text-secondary small">${escapeHtml(nextTrip.startDate)} &bull; ${escapeHtml(nextTrip.endDate)}</div>
-            `;
-        } else {
-            el.innerHTML = `<div class="text-secondary small py-2">No upcoming trips. Plan one!</div>`;
-        }
+    unsubTrip = onSnapshot(collection(db, 'bookings'), (snap) => {
+        const bookings = snap.docs
+            .map(d => ({ ...d.data(), id: d.id }))
+            .filter(b => b.startDate && b.endDate);
+        leaderboardState.bookings = bookings;
+        setBookings(bookings);
+        renderMyTrip();
+        renderLeaderboard();
     });
+}
+
+/** My current stay, or else my next one. */
+function findMyTrip(today) {
+    return leaderboardState.bookings
+        .filter(b => b.endDate >= today && isMine(b, currentUser.email))
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))[0] || null;
+}
+
+function daysUntil(iso, today) {
+    const [a, b] = [today, iso].map(s => {
+        const [y, m, d] = s.split('-').map(Number);
+        return Date.UTC(y, m - 1, d);
+    });
+    return Math.round((b - a) / 86400000);
+}
+
+function bringHtml(days) {
+    // Too early to say what will be missing.
+    if (days > 7 || !houseSupplies) return '';
+    const missing = SUPPLY_KEYS.filter(k => houseSupplies[k] !== true);
+    if (!missing.length) return '<p class="mb-0">The house is well stocked. No basics to bring.</p>';
+    return `
+        <p class="fw-bold mb-2">Please bring</p>
+        <ul class="list-unstyled mb-0 shopping-chips">
+            ${missing.map(k => `<li><span class="shop-chip">${escapeHtml(supplyLabel(k))}</span></li>`).join('')}
+        </ul>`;
+}
+
+/** Top card on Home: changes with where you are in your trip. */
+function renderMyTrip() {
+    const card = document.getElementById('my-trip');
+    if (!card || !currentUser) return;
+
+    const today = todayStr();
+    const trip = findMyTrip(today);
+    const staying = Boolean(trip) && trip.startDate <= today;
+
+    card.classList.toggle('d-none', !trip);
+    document.getElementById('picker-title').textContent = trip ? 'Plan another stay' : 'When would you like to come?';
+    arrangeHome(staying);
+    if (!trip) {
+        card.innerHTML = '';
+        return;
+    }
+
+    const dates = `<p class="my-trip-dates">${escapeHtml(formatStay(trip.startDate, trip.endDate))}</p>`;
+    const change = '<button type="button" class="btn btn-lg my-trip-alt" data-trip-action="change">Change my trip</button>';
+    const broken = '<button type="button" class="btn btn-lg my-trip-alt" data-trip-action="broken">Something’s broken</button>';
+    const checklist = '<button type="button" class="btn btn-premium btn-lg" data-trip-action="checklist">Open the leaving checklist</button>';
+
+    let heading, body, buttons;
+    if (!staying) {
+        const days = daysUntil(trip.startDate, today);
+        heading = days === 1 ? 'You’re going tomorrow' : `You’re going in ${days} days`;
+        body = dates + bringHtml(days);
+        buttons = change;
+    } else if (trip.endDate > today) {
+        heading = 'Enjoy your stay';
+        body = dates;
+        buttons = broken + change;
+    } else if (findHandoverForBooking(trip, leaderboardState.handovers)) {
+        heading = 'All signed off, thank you';
+        body = '<p class="mb-0">Have a safe journey home.</p>';
+        buttons = '';
+    } else {
+        heading = 'Leaving today?';
+        body = '<p class="mb-0">Tick off what’s left in the house, so the next family knows what to bring. It takes two minutes.</p>';
+        buttons = checklist + broken;
+    }
+
+    card.innerHTML = `
+        <h2 class="home-block-title">${heading}</h2>
+        ${body}
+        ${buttons ? `<div class="my-trip-actions">${buttons}</div>` : ''}`;
+
+    const actions = {
+        change: () => openTripEditor(trip),
+        broken: () => bootstrap.Modal.getOrCreateInstance(document.getElementById('addIssueModal')).show(),
+        checklist: () => { location.hash = 'stock'; }
+    };
+    card.querySelectorAll('[data-trip-action]').forEach(btn => {
+        btn.addEventListener('click', actions[btn.dataset.tripAction]);
+    });
+}
+
+/** At the house, WiFi and the last guests' note come before planning another stay. */
+function arrangeHome(staying) {
+    const stack = document.getElementById('home-stack');
+    const order = staying
+        ? ['my-trip', 'home-wifi', 'home-notes', 'home-today', 'home-picker', 'install-card']
+        : ['my-trip', 'home-picker', 'home-today', 'home-notes', 'home-wifi', 'install-card'];
+    if (stack.dataset.order === String(staying)) return;
+    stack.dataset.order = String(staying);
+    order.forEach(id => stack.append(document.getElementById(id)));
 }
 
 function startStatusListener() {
@@ -545,6 +624,8 @@ function startStatusListener() {
             const checks = data.checks || {};
             const missingCount = countMissingSupplies(supplies);
             const failedChecks = countFailedChecks(checks);
+            houseSupplies = supplies;
+            renderMyTrip();
 
             let icon, text, subtext;
 

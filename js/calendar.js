@@ -54,6 +54,21 @@ function setBookingFormMode(mode, data = null, bookingId = '') {
     }
 }
 
+/** Open the booking pop-up with dates and name already filled in. */
+export function openBookingForm({ title = '', startDate = '', endDate = '' } = {}) {
+    setBookingFormMode('create');
+    document.getElementById('tripTitle').value = title;
+    document.getElementById('tripStart').value = startDate;
+    document.getElementById('tripEnd').value = endDate;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('addTripModal')).show();
+}
+
+/** Open the booking pop-up to change an existing trip. */
+export function openTripEditor(booking) {
+    setBookingFormMode('edit', booking, booking.id);
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('addTripModal')).show();
+}
+
 export function initCalendar(currentUser) {
     const calendarEl = document.getElementById('calendar');
     if (!calendarEl) return;
@@ -251,6 +266,7 @@ if (bookingForm) {
                     userEmail: auth.currentUser.email,
                     timestamp: serverTimestamp()
                 });
+                window.dispatchEvent(new Event('chalet:booked'));
                 bootstrap.Modal.getInstance(document.getElementById('addTripModal'))?.hide();
                 setBookingFormMode('create');
                 try {

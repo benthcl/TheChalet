@@ -1,5 +1,5 @@
 /* The Chalet — service worker for install + app-shell offline. */
-const CACHE = 'chalet-shell-v2';
+const CACHE = 'chalet-shell-v3';
 
 const SHELL = [
   './',
@@ -12,6 +12,8 @@ const SHELL = [
   './icons/chalet-mark.svg',
   './js/main.js',
   './js/config.js',
+  './js/family.js',
+  './js/booking.js',
   './js/devMode.js',
   './js/theme.js',
   './js/install.js',
