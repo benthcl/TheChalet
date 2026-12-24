@@ -1,0 +1,10 @@
+{
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "chalet-reminders",
+      "ignore": ["node_modules", ".git", "test", "*.log"],
+      "predeploy": ["node functions/copy-shared.mjs"]
+    }
+  ]
+}

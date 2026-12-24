@@ -1,2 +1,8 @@
 # Local screenshots from the email preview page
 .preview/
+
+# Reminder function
+node_modules/
+functions/shared/
+.firebase/
+firebase-debug.log
