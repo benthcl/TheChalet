@@ -1963,7 +1963,7 @@ html[data-theme="dark"] #installModal .btn-close { filter: invert(1) grayscale(1
 }
 .offline-banner i { margin-right: 0.5rem; }
 
-/* HOME — my trip and date picker */
+/* HOME — my trip and link to the calendar */
 .my-trip { border-left: 6px solid var(--wood); font-size: 1.1rem; }
 .my-trip .home-block-title { margin-bottom: 0.5rem; }
 .my-trip-dates { font-size: 1.2rem; font-weight: 600; }
@@ -1978,40 +1978,10 @@ html[data-theme="dark"] #installModal .btn-close { filter: invert(1) grayscale(1
 .my-trip-alt:hover,
 .my-trip-alt:active { background: var(--inset-bg) !important; color: var(--pine) !important; border-color: var(--pine) !important; }
 
-.picker { width: 100%; max-width: 40rem; margin-inline: auto; }
-.picker-month-bar { display: flex; align-items: center; justify-content: space-between; margin: 1rem 0 0.5rem; }
-.picker-month { font-size: 1.2rem; font-weight: 600; }
-.picker-nav {
-    width: 48px; height: 48px;
-    border: 1px solid var(--panel-border);
-    border-radius: 50%;
-    background: var(--inset-bg);
-    color: var(--ink);
-    font-size: 1.2rem;
-}
-.picker-nav:disabled { opacity: 0.35; }
+.book-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; font-size: 1.1rem; }
+.book-card .home-block-title { margin-bottom: 0.35rem; }
+.book-card .btn { flex: 0 1 18rem; }
 
-.picker-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.picker-weekday { padding: 0.4rem 0; text-align: center; font-size: 0.9rem; color: var(--muted); }
-.picker-day {
-    height: 48px;
-    padding: 0;
-    border: 2px solid transparent;
-    border-radius: 12px;
-    background: transparent;
-    color: var(--ink);
-    font-size: 1.1rem;
-    font-weight: 500;
+@media (max-width: 575.98px) {
+    .book-card .btn { flex: 1 1 100%; }
 }
-.picker-day:disabled { color: var(--muted); opacity: 0.45; }
-.picker-day.is-today { border-color: var(--pine-soft); }
-.picker-day.is-visited { background: var(--wood-soft); }
-.picker-day.is-between { background: var(--mist-deep); border-color: var(--pine-soft); }
-.picker-day.is-chosen { background: var(--pine); color: var(--body-base); font-weight: 700; }
-.picker-day:focus-visible,
-.picker-nav:focus-visible { outline: 3px solid var(--pine-mid); outline-offset: 2px; }
-
-.picker-visitors { margin-top: 1rem; font-size: 1rem; }
-.picker-visitors ul { list-style: none; margin: 0.4rem 0 0; padding: 0; }
-.picker-visitors li { margin-bottom: 0.35rem; padding-left: 0.7rem; border-left: 6px solid var(--wood-soft); }
-.picker-summary { margin: 1.1rem 0; font-size: 1.15rem; font-weight: 600; }

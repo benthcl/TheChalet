@@ -5,7 +5,6 @@ import {
     countMissingSupplies, countFailedChecks
 } from './houseChecklist.js';
 import { todayLocalIso } from './emailTemplate.js';
-import { initBooking, setBookings, formatStay, isMine } from './booking.js';
 import { openTripEditor } from './calendar.js';
 
 let currentUser = null;
@@ -459,7 +458,6 @@ export function initHome(user) {
     leaderboardState.bookings = [];
     leaderboardState.handovers = [];
     renderMyTrip();
-    initBooking(user);
 
     startTripListener();
     startStatusListener();
@@ -508,10 +506,24 @@ function startTripListener() {
             .map(d => ({ ...d.data(), id: d.id }))
             .filter(b => b.startDate && b.endDate);
         leaderboardState.bookings = bookings;
-        setBookings(bookings);
         renderMyTrip();
         renderLeaderboard();
     });
+}
+
+function isMine(booking, email) {
+    return canonicalFamilyEmail(booking.userEmail) === canonicalFamilyEmail(email);
+}
+
+/** "Fri 8 Jan to Sun 10 Jan" */
+function formatStay(startIso, endIso) {
+    const format = (iso) => {
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Date(y, m - 1, d)
+            .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+            .replace(',', '');
+    };
+    return startIso === endIso ? format(startIso) : `${format(startIso)} to ${format(endIso)}`;
 }
 
 /** My current stay, or else my next one. */
@@ -551,7 +563,7 @@ function renderMyTrip() {
     const staying = Boolean(trip) && trip.startDate <= today;
 
     card.classList.toggle('d-none', !trip);
-    document.getElementById('picker-title').textContent = trip ? 'Plan another stay' : 'When would you like to come?';
+    document.getElementById('book-title').textContent = trip ? 'Plan another stay' : 'Book your dates';
     arrangeHome(staying);
     if (!trip) {
         card.innerHTML = '';
@@ -602,8 +614,8 @@ function renderMyTrip() {
 function arrangeHome(staying) {
     const stack = document.getElementById('home-stack');
     const order = staying
-        ? ['my-trip', 'home-wifi', 'home-notes', 'home-today', 'home-picker', 'install-card']
-        : ['my-trip', 'home-picker', 'home-today', 'home-notes', 'home-wifi', 'install-card'];
+        ? ['my-trip', 'home-wifi', 'home-notes', 'home-today', 'home-book', 'install-card']
+        : ['my-trip', 'home-book', 'home-today', 'home-notes', 'home-wifi', 'install-card'];
     if (stack.dataset.order === String(staying)) return;
     stack.dataset.order = String(staying);
     order.forEach(id => stack.append(document.getElementById(id)));
