@@ -1,5 +1,5 @@
 /* The Chalet — service worker for install + app-shell offline. */
-const CACHE = 'chalet-shell-v4';
+const CACHE = 'chalet-shell-v5';
 
 const SHELL = [
   './',
@@ -65,6 +65,13 @@ function fetchLibrary(href) {
   return fetch(href, { mode: 'cors', credentials: 'omit' });
 }
 
+// Tells the browser to ask again every time, instead of reusing its own copy for 10 minutes.
+function alwaysRecheck(response) {
+  const headers = new Headers(response.headers);
+  headers.set('Cache-Control', 'no-cache');
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 async function store(key, response) {
   if (!response || !response.ok) return;
   const copy = response.clone();
@@ -94,7 +101,7 @@ async function precacheStyle(href) {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) => cache.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' }))))
       // Best effort: a CDN hiccup must not block the update.
       .then(() => Promise.allSettled([
         ...LIBS.map(precacheLibrary),
@@ -144,14 +151,16 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   // App shell: network first, fall back to cache (stale ok when offline).
+  // GitHub Pages lets browsers reuse files for 10 minutes. Checking each one with the
+  // server stops an update from pairing a new page with old scripts.
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: 'no-cache' })
       .then((response) => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
-        }
-        return response;
+        if (!response || !response.ok) return response;
+        const fresh = alwaysRecheck(response);
+        const copy = fresh.clone();
+        event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
+        return fresh;
       })
       .catch(() =>
         caches.match(request).then((cached) => {

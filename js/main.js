@@ -125,13 +125,22 @@ onAuthStateChanged(auth, (user) => {
 
         syncDevModeUi(user.email);
 
-        initIssues(user);
-        initCalendar(user);
-        initStock(user);
-        initHome(user);
-        initWeather();
-        initWifi(user);
-        showSection(sectionFromHash());
+        // One part failing must not leave the others loading forever.
+        [
+            () => initIssues(user),
+            () => initCalendar(user),
+            () => initStock(user),
+            () => initHome(user),
+            () => initWeather(),
+            () => initWifi(user),
+            () => showSection(sectionFromHash())
+        ].forEach(start => {
+            try {
+                start();
+            } catch (err) {
+                console.error('Part of the page failed to start:', err);
+            }
+        });
     } else {
         if (loginScreen) loginScreen.classList.remove('d-none');
         if (dashboard) dashboard.classList.add('d-none');

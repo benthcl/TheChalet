@@ -457,13 +457,13 @@ export function initHome(user) {
     houseSupplies = null;
     leaderboardState.bookings = [];
     leaderboardState.handovers = [];
-    renderMyTrip();
 
     startTripListener();
     startStatusListener();
     startIssuesListener();
     startShoppingAndNoteWidgets();
     startLeaderboard();
+    renderMyTrip();
 }
 
 function startShoppingAndNoteWidgets() {
@@ -563,7 +563,8 @@ function renderMyTrip() {
     const staying = Boolean(trip) && trip.startDate <= today;
 
     card.classList.toggle('d-none', !trip);
-    document.getElementById('book-title').textContent = trip ? 'Plan another stay' : 'Book your dates';
+    const bookTitle = document.getElementById('book-title');
+    if (bookTitle) bookTitle.textContent = trip ? 'Plan another stay' : 'Book your dates';
     arrangeHome(staying);
     if (!trip) {
         card.innerHTML = '';
