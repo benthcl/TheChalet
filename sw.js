@@ -1,5 +1,5 @@
 /* The Chalet — service worker for install + app-shell offline. */
-const CACHE = 'chalet-shell-v7';
+const CACHE = 'chalet-shell-v8';
 
 const SHELL = [
   './',
@@ -9,12 +9,19 @@ const SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
-  './icons/chalet-mark.svg',
+  './img/hero.webp',
+  './img/hero-m.webp',
+  './img/valley.webp',
+  './img/shutters.webp',
+  './img/roof.webp',
+  './img/timber.webp',
   './js/main.js',
   './js/config.js',
   './js/family.js',
   './js/devMode.js',
-  './js/theme.js',
+  './js/dates.js',
+  './js/bringing.js',
+  './js/snow.js',
   './js/install.js',
   './js/wifi.js',
   './js/home.js',
@@ -32,7 +39,6 @@ const SHELL = [
 const FIREBASE = 'https://www.gstatic.com/firebasejs/10.7.1/';
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js',
-  'https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js',
   'https://cdn.jsdelivr.net/npm/sweetalert2@11',
   'https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js',
   FIREBASE + 'firebase-app.js',
@@ -44,7 +50,7 @@ const LIBS = [
 const LIB_STYLES = [
   'https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css',
   'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css',
-  'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Outfit:wght@300;400;500;600;700&display=swap'
+  'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap'
 ];
 
 function isLibrary(url) {

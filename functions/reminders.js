@@ -24,6 +24,14 @@ function hasSignedOff(booking, handovers) {
         && h.day >= booking.startDate && h.day <= booking.endDate);
 }
 
+/** Someone else offered to bring it ("I'll bring some" on the site) and gets there no later than this booker. */
+function isOnItsWay(offer, booking, today) {
+    return Boolean(offer?.email && offer.arrives)
+        && offer.until >= today
+        && offer.arrives <= booking.startDate
+        && canonicalFamilyEmail(offer.email) !== canonicalFamilyEmail(booking.userEmail);
+}
+
 /**
  * @param {object} o
  * @param {Array} o.bookings   booking data plus its id
@@ -34,9 +42,7 @@ function hasSignedOff(booking, handovers) {
 export function planReminders({ bookings, status, handovers, today }) {
     const tomorrow = addDays(today, 1);
     const inTwoDays = addDays(today, 2);
-    const missing = status
-        ? SUPPLY_KEYS.filter(k => status.supplies?.[k] !== true).map(supplyLabel)
-        : [];
+    const missingKeys = status ? SUPPLY_KEYS.filter(k => status.supplies?.[k] !== true) : [];
     const latest = handovers[0];
     const lastNote = latest?.nextGuestNote
         ? { who: familyName(latest.userEmail), text: latest.nextGuestNote }
@@ -46,6 +52,7 @@ export function planReminders({ bookings, status, handovers, today }) {
     for (const b of bookings) {
         if (!b.startDate || !b.endDate || isExcludedEmail(b.userEmail)) continue;
         const who = familyName(b.userEmail);
+        const missing = missingKeys.filter(k => !isOnItsWay(status.bringing?.[k], b, today)).map(supplyLabel);
 
         // The ID holds the date, so each reminder goes out once unless the trip moves.
         if (missing.length && (b.startDate === tomorrow || b.startDate === inTwoDays)) {

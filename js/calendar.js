@@ -1,187 +1,282 @@
 import { collection, addDoc, query, onSnapshot, serverTimestamp, doc, deleteDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
-import { db, auth, ADMIN_EMAILS, familyName } from './config.js';
+import { db, auth, ADMIN_EMAILS, familyName, canonicalFamilyEmail } from './config.js';
 import { notifyBooking } from './notify.js';
+import { toDate, toIso, today, format, longRange, shortRange, nightsText, escapeHtml } from './dates.js';
 
-let calendar = null;
+const SAVE_LABEL = 'Save changes';
+const BOOK_LABEL = 'Book these dates';
+const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
 let unsubscribe = null;
+let user = null;
+let bookings = [];
+let loaded = false;
+let year, month; // month shown, 0–11
+let picked = today();
 
-/**
- * Trips are colored from this palette by hashing the title, so the same
- * group always gets the same tone and everything stays on-theme.
- * Colors stored on old bookings are ignored — they predate the palette.
- */
-const EVENT_PALETTE = ['#2f5c4a', '#3d6b56', '#52796a', '#1f3d32', '#6b8f71', '#8a6a35', '#5c7a6e'];
+/** My stays are navy; everyone else gets a colour from their trip's title, so it never changes. */
+const MINE = '#1c4587';
+const COLOURS = ['#1f6b4a', '#7a4a2b', '#5b5286', '#0f6e84', '#8a3b4c', '#5c6420'];
 
-function eventColor(seed) {
-    let hash = 0;
-    for (const ch of String(seed || '')) {
-        hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-    }
-    return EVENT_PALETTE[hash % EVENT_PALETTE.length];
+function isMine(booking) {
+    return canonicalFamilyEmail(booking.userEmail) === canonicalFamilyEmail(user?.email);
 }
 
-function escapeHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+function colourOf(booking) {
+    if (isMine(booking)) return MINE;
+    let hash = 0;
+    for (const ch of String(booking.title || '')) {
+        hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+    }
+    return COLOURS[hash % COLOURS.length];
+}
+
+function staysOn(iso) {
+    return bookings.filter(b => b.startDate <= iso && b.endDate >= iso);
 }
 
 function setBookingFormMode(mode, data = null, bookingId = '') {
-    const titleEl = document.getElementById('tripModalTitle');
-    const submitBtn = document.getElementById('tripSubmitBtn');
-    const editId = document.getElementById('tripEditId');
     const form = document.getElementById('booking-form');
-
     if (!form) return;
 
-    if (mode === 'edit' && data) {
-        if (titleEl) titleEl.textContent = 'Edit Trip';
-        if (submitBtn) submitBtn.textContent = 'Save Changes';
-        if (editId) editId.value = bookingId;
-        document.getElementById('tripTitle').value = data.title || '';
-        document.getElementById('tripStart').value = data.startDate || '';
-        document.getElementById('tripEnd').value = data.endDate || '';
-        document.getElementById('tripArrival').value = data.arrivalTime || '';
-        document.getElementById('tripDeparture').value = data.departureTime || '';
-    } else {
-        if (titleEl) titleEl.textContent = 'Plan a Trip';
-        if (submitBtn) submitBtn.textContent = 'Confirm Booking';
-        if (editId) editId.value = '';
-        form.reset();
-    }
+    const editing = mode === 'edit' && data;
+    if (!editing) form.reset();
+    document.getElementById('tripModalTitle').textContent = editing ? 'Change your trip' : 'Book your dates';
+    document.getElementById('tripSubmitBtn').textContent = editing ? SAVE_LABEL : BOOK_LABEL;
+    document.getElementById('tripEditId').value = editing ? bookingId : '';
+    if (!editing) return;
+    document.getElementById('tripTitle').value = data.title || '';
+    document.getElementById('tripStart').value = data.startDate || '';
+    document.getElementById('tripEnd').value = data.endDate || '';
+    document.getElementById('tripArrival').value = data.arrivalTime || '';
+    document.getElementById('tripDeparture').value = data.departureTime || '';
+}
+
+function showBookingForm() {
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('addTripModal')).show();
 }
 
 /** Open the booking pop-up to change an existing trip. */
 export function openTripEditor(booking) {
     setBookingFormMode('edit', booking, booking.id);
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('addTripModal')).show();
+    showBookingForm();
+}
+
+function openNewBooking(startIso = '') {
+    setBookingFormMode('create');
+    document.getElementById('tripStart').value = startIso;
+    showBookingForm();
 }
 
 export function initCalendar(currentUser) {
-    const calendarEl = document.getElementById('calendar');
-    if (!calendarEl) return;
-
-    calendar = new FullCalendar.Calendar(calendarEl, {
-        initialView: 'dayGridMonth',
-        headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,listMonth' },
-        height: 'auto',
-        eventClick: (info) => handleEventClick(info, currentUser),
-        events: []
-    });
-    calendar.render();
-
-    const q = query(collection(db, 'bookings'));
+    user = currentUser;
+    loaded = false;
+    showToday();
 
     if (unsubscribe) unsubscribe();
-
-    unsubscribe = onSnapshot(q, (snapshot) => {
-        const events = [];
-        snapshot.forEach((documentSnapshot) => {
-            const data = documentSnapshot.data();
-            const id = documentSnapshot.id;
-
-            const [ey, em, ed] = data.endDate.split('-').map(Number);
-            const endObj = new Date(ey, em - 1, ed);
-            endObj.setDate(endObj.getDate() + 1);
-            const adjustedEnd = `${endObj.getFullYear()}-${String(endObj.getMonth() + 1).padStart(2, '0')}-${String(endObj.getDate()).padStart(2, '0')}`;
-
-            events.push({
-                id: id, title: data.title, start: data.startDate, end: adjustedEnd,
-                backgroundColor: eventColor(data.title), borderColor: 'transparent',
-                className: 'trip-event-main', extendedProps: { ...data, type: 'main' }
-            });
-
-            if (data.arrivalTime) {
-                events.push({
-                    id: `${id}-arrival`, title: `🛬 ${data.arrivalTime}`, start: data.startDate,
-                    allDay: true, className: 'logistics-event', display: 'block',
-                    extendedProps: { ...data, type: 'logistics', bookingId: id }
-                });
-            }
-
-            if (data.departureTime) {
-                events.push({
-                    id: `${id}-departure`, title: `🛫 ${data.departureTime}`, start: data.endDate,
-                    allDay: true, className: 'logistics-event', display: 'block',
-                    extendedProps: { ...data, type: 'logistics', bookingId: id }
-                });
-            }
-        });
-        calendar.removeAllEvents();
-        calendar.addEventSource(events);
-    });
-
-    // Reset form when opening "Book Dates"
-    document.getElementById('btn-new-trip')?.addEventListener('click', () => {
-        setBookingFormMode('create');
-    });
-
-    document.getElementById('addTripModal')?.addEventListener('hidden.bs.modal', () => {
-        setBookingFormMode('create');
+    unsubscribe = onSnapshot(query(collection(db, 'bookings')), (snapshot) => {
+        bookings = snapshot.docs
+            .map(d => ({ ...d.data(), id: d.id }))
+            .filter(b => b.startDate && b.endDate)
+            .sort((a, b) => a.startDate.localeCompare(b.startDate));
+        loaded = true;
+        render();
     });
 }
 
 export function cleanupCalendar() {
     if (unsubscribe) unsubscribe();
+    unsubscribe = null;
+    bookings = [];
+    user = null;
 }
 
+/** The page may have been left open overnight, so draw it again when it opens. */
 export function refreshCalendar() {
-    if (calendar) setTimeout(() => calendar.render(), 100);
+    if (user) render();
 }
 
-function handleEventClick(info, currentUser) {
-    const data = info.event.extendedProps;
-    const bookingId = data.bookingId || info.event.id;
-    const modalEl = document.getElementById('viewTripModal');
-    const contentEl = document.getElementById('viewTripContent');
-    const controlsEl = document.getElementById('tripControls');
-    const deleteBtn = document.getElementById('deleteTripBtn');
-    const editBtn = document.getElementById('editTripBtn');
+function showToday() {
+    picked = today();
+    year = toDate(picked).getFullYear();
+    month = toDate(picked).getMonth();
+    render();
+}
 
-    contentEl.innerHTML = `
-        <h3 class="fw-bold mb-3">${escapeHtml(data.title)}</h3>
-        <p class="mb-1"><strong>Arrive:</strong> ${escapeHtml(data.startDate)} ${data.arrivalTime ? '@ ' + escapeHtml(data.arrivalTime) : ''}</p>
-        <p class="mb-3"><strong>Depart:</strong> ${escapeHtml(data.endDate)} ${data.departureTime ? '@ ' + escapeHtml(data.departureTime) : ''}</p>
-        <div class="small text-secondary">Booked by: ${escapeHtml(familyName(data.userEmail))}</div>
-    `;
+function turnMonth(step) {
+    const first = new Date(year, month + step, 1);
+    year = first.getFullYear();
+    month = first.getMonth();
+    picked = today().startsWith(toIso(first).slice(0, 7)) ? today() : toIso(first);
+    render();
+}
 
-    const isOwner = data.userEmail === currentUser.email;
-    const isAdmin = ADMIN_EMAILS.includes(currentUser.email);
+function render() {
+    renderMonth();
+    renderPicked();
+    renderStays();
+}
 
-    if (isOwner || isAdmin) {
-        controlsEl.classList.remove('d-none');
+function renderMonth() {
+    const now = today();
+    const first = new Date(year, month, 1);
+    const length = new Date(year, month + 1, 0).getDate();
+    const isoOf = (day) => toIso(new Date(year, month, day));
 
-        editBtn.onclick = () => {
-            bootstrap.Modal.getInstance(modalEl)?.hide();
-            setBookingFormMode('edit', data, bookingId);
-            new bootstrap.Modal(document.getElementById('addTripModal')).show();
-        };
+    document.getElementById('month-title').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    document.getElementById('month-today').classList.toggle('d-none', now.startsWith(isoOf(1).slice(0, 7)));
 
-        deleteBtn.onclick = async () => {
-            const result = await Swal.fire({
-                title: 'Cancel this booking?',
-                text: 'This cannot be undone.',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#a35a28',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, cancel it',
-                customClass: { popup: 'glass-panel' }
-            });
-            if (result.isConfirmed) {
-                await deleteDoc(doc(db, 'bookings', bookingId));
-                bootstrap.Modal.getInstance(modalEl)?.hide();
-            }
-        };
-    } else {
-        controlsEl.classList.add('d-none');
+    let html = `<div class="week week-names" aria-hidden="true">${DAY_NAMES.map(n => `<span>${n}</span>`).join('')}</div>`;
+    // Weeks start on Monday, so the first row can begin before the 1st.
+    for (let start = 1 - (first.getDay() + 6) % 7; start <= length; start += 7) {
+        const days = [0, 1, 2, 3, 4, 5, 6].filter(i => start + i >= 1 && start + i <= length);
+        const lanes = []; // last column used in each row of bars
+        let bars = '';
+
+        for (const b of bookings) {
+            const cols = days.filter(i => b.startDate <= isoOf(start + i) && b.endDate >= isoOf(start + i));
+            if (!cols.length) continue;
+            const from = cols[0];
+            const to = cols[cols.length - 1];
+            let lane = lanes.findIndex(end => end < from);
+            if (lane < 0) lane = lanes.length;
+            lanes[lane] = to;
+            const ends = `${isoOf(start + from) === b.startDate ? ' starts' : ''}${isoOf(start + to) === b.endDate ? ' ends' : ''}${from === to ? ' single' : ''}`;
+            bars += `<span class="stay${ends}" style="grid-column:${from + 1}/span ${cols.length};grid-row:${lane + 2};background:${colourOf(b)}">${escapeHtml(from === to ? familyName(b.userEmail) : b.title)}</span>`;
+        }
+
+        const cells = days.map(i => {
+            const iso = isoOf(start + i);
+            const names = staysOn(iso).map(b => b.title).join(', ');
+            const label = `${format(iso, { weekday: 'long', day: 'numeric', month: 'long' })}, ${names || 'empty'}`;
+            return `<button type="button" class="day${iso < now ? ' past' : ''}${iso === now ? ' today' : ''}" style="grid-column:${i + 1};grid-row:1/span ${lanes.length + 2}" data-day="${iso}" aria-pressed="${iso === picked}" aria-label="${escapeHtml(label)}"><b>${start + i}</b></button>`;
+        }).join('');
+        html += `<div class="week">${cells}${bars}</div>`;
     }
-
-    new bootstrap.Modal(modalEl).show();
+    document.getElementById('month-grid').innerHTML = html;
 }
+
+/** Strip under the month: who is there on the day you tapped, and a button to book from it. */
+function renderPicked() {
+    const stays = staysOn(picked);
+    const past = picked < today();
+    const list = stays.map(b => `
+        <button type="button" class="picked-stay" data-trip="${escapeHtml(b.id)}">
+            <i style="background:${colourOf(b)}"></i>
+            <span><b>${escapeHtml(b.title)}</b>${escapeHtml(shortRange(b.startDate, b.endDate))}</span>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>`).join('');
+
+    document.getElementById('picked-day').innerHTML = `
+        <div class="picked-head">
+            <p><strong>${format(picked, { weekday: 'long', day: 'numeric', month: 'long' })}</strong>${!loaded ? '…' : stays.length ? 'Staying at the chalet' : past ? 'The house was empty' : 'The house is empty'}</p>
+            ${past ? '' : `<button type="button" class="btn btn-main btn-small" data-book="${picked}" aria-label="Book from this day">Book</button>`}
+        </div>
+        ${list}`;
+}
+
+function houseNow(now) {
+    const here = staysOn(now);
+    if (here.length) {
+        const names = here.map(b => b.title);
+        const last = here.map(b => b.endDate).sort().pop();
+        const until = last === now ? 'today' : format(last, { weekday: 'long', day: 'numeric', month: 'long' });
+        return `At the chalet until ${until}: ${names.join(', ')}.`;
+    }
+    const next = bookings.find(b => b.startDate > now);
+    return next
+        ? `The house is empty until ${format(next.startDate, { weekday: 'long', day: 'numeric', month: 'long' })}.`
+        : 'The house is empty, and nobody has booked yet.';
+}
+
+function renderStays() {
+    if (!loaded) return;
+    const now = today();
+    const ahead = bookings.filter(b => b.endDate >= now);
+    const mine = ahead.find(isMine);
+    const others = ahead.filter(b => b !== mine);
+
+    document.getElementById('calendar-now').textContent = houseNow(now);
+
+    const card = document.getElementById('next-stay');
+    card.classList.toggle('d-none', !mine);
+    card.innerHTML = mine ? `
+        <span>${mine.startDate <= now ? 'Your stay' : 'Your next stay'}</span>
+        <h2>${escapeHtml(shortRange(mine.startDate, mine.endDate, 'long'))}</h2>
+        <p>${escapeHtml(mine.title)}. ${nightsText(mine.startDate, mine.endDate)}.</p>
+        <button type="button" class="btn btn-light-solid" data-trip="${escapeHtml(mine.id)}">See or change my trip</button>` : '';
+
+    document.getElementById('coming-title').textContent = mine ? 'Also coming up' : 'Coming up';
+    document.getElementById('coming-up').innerHTML = others.map(b => `
+        <li><button type="button" data-trip="${escapeHtml(b.id)}">
+            <i style="background:${colourOf(b)}"></i>
+            <span><b>${escapeHtml(b.title)}</b>${b.startDate <= now ? 'There now' : nightsText(b.startDate, b.endDate)}</span>
+            <strong>${escapeHtml(shortRange(b.startDate, b.endDate))}</strong>
+        </button></li>`).join('') || '<li class="muted">No other stays booked yet.</li>';
+}
+
+function openTrip(id) {
+    const trip = bookings.find(b => b.id === id);
+    if (!trip || !user) return;
+    const modalEl = document.getElementById('viewTripModal');
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+    const times = [
+        trip.arrivalTime && `Arriving around ${trip.arrivalTime}`,
+        trip.departureTime && `Leaving around ${trip.departureTime}`
+    ].filter(Boolean);
+    document.getElementById('viewTripContent').innerHTML = `
+        <h3>${escapeHtml(trip.title)}</h3>
+        <p class="trip-dates">${escapeHtml(longRange(trip.startDate, trip.endDate))}</p>
+        ${times.map(t => `<p>${escapeHtml(t)}</p>`).join('')}
+        <p class="muted">Booked by ${escapeHtml(familyName(trip.userEmail))}</p>`;
+
+    const canEdit = trip.userEmail === user.email || ADMIN_EMAILS.includes(user.email);
+    document.getElementById('tripControls').classList.toggle('d-none', !canEdit);
+
+    document.getElementById('editTripBtn').onclick = () => {
+        modalEl.addEventListener('hidden.bs.modal', () => openTripEditor(trip), { once: true });
+        modal.hide();
+    };
+    document.getElementById('deleteTripBtn').onclick = async () => {
+        const result = await Swal.fire({
+            title: 'Cancel this trip?',
+            text: 'This can’t be undone.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, cancel it',
+            cancelButtonText: 'Keep it'
+        });
+        if (!result.isConfirmed) return;
+        try {
+            await deleteDoc(doc(db, 'bookings', trip.id));
+            modal.hide();
+        } catch (error) {
+            Swal.fire({ title: 'The trip wasn’t cancelled', text: error.message, icon: 'error' });
+        }
+    };
+    modal.show();
+}
+
+document.getElementById('month-prev')?.addEventListener('click', () => turnMonth(-1));
+document.getElementById('month-next')?.addEventListener('click', () => turnMonth(1));
+document.getElementById('month-today')?.addEventListener('click', showToday);
+document.getElementById('btn-new-trip')?.addEventListener('click', () => openNewBooking());
+document.getElementById('addTripModal')?.addEventListener('hidden.bs.modal', () => setBookingFormMode('create'));
+document.getElementById('calendar-section')?.addEventListener('click', (e) => {
+    const day = e.target.closest('[data-day]');
+    const book = e.target.closest('[data-book]');
+    const trip = e.target.closest('[data-trip]');
+    if (day) {
+        picked = day.dataset.day;
+        document.querySelectorAll('[data-day]').forEach(d => d.setAttribute('aria-pressed', d === day));
+        renderPicked();
+    } else if (book) {
+        openNewBooking(book.dataset.book);
+    } else if (trip) {
+        openTrip(trip.dataset.trip);
+    }
+});
 
 const bookingForm = document.getElementById('booking-form');
 if (bookingForm) {
@@ -198,11 +293,9 @@ if (bookingForm) {
 
         if (end < start) {
             return Swal.fire({
-                title: 'Invalid dates',
-                text: 'Departure must be on or after arrival.',
-                icon: 'warning',
-                confirmButtonColor: '#1f3d32',
-                customClass: { popup: 'glass-panel' }
+                title: 'Please check the dates',
+                text: 'You can’t leave before you arrive.',
+                icon: 'warning'
             });
         }
 
@@ -239,16 +332,13 @@ if (bookingForm) {
                         text: 'Your trip changes are saved.',
                         icon: 'success',
                         timer: 2000,
-                        showConfirmButton: false,
-                        customClass: { popup: 'glass-panel' }
+                        showConfirmButton: false
                     });
                 } catch {
                     Swal.fire({
                         title: 'Updated',
                         text: 'Saved, but the family email could not be queued.',
-                        icon: 'warning',
-                        confirmButtonColor: '#1f3d32',
-                        customClass: { popup: 'glass-panel' }
+                        icon: 'warning'
                     });
                 }
             } else {
@@ -270,16 +360,13 @@ if (bookingForm) {
                         text: 'Your trip has been added to the calendar.',
                         icon: 'success',
                         timer: 2000,
-                        showConfirmButton: false,
-                        customClass: { popup: 'glass-panel' }
+                        showConfirmButton: false
                     });
                 } catch {
                     Swal.fire({
                         title: 'Booked',
                         text: 'Saved, but the family email could not be queued.',
-                        icon: 'warning',
-                        confirmButtonColor: '#1f3d32',
-                        customClass: { popup: 'glass-panel' }
+                        icon: 'warning'
                     });
                 }
             }
@@ -287,14 +374,12 @@ if (bookingForm) {
             Swal.fire({
                 title: editId ? 'Update failed' : 'Booking failed',
                 text: error.message,
-                icon: 'error',
-                confirmButtonColor: '#1f3d32',
-                customClass: { popup: 'glass-panel' }
+                icon: 'error'
             });
         } finally {
             if (submitBtn) {
                 submitBtn.disabled = false;
-                submitBtn.textContent = editId ? 'Save Changes' : 'Confirm Booking';
+                submitBtn.textContent = editId ? SAVE_LABEL : BOOK_LABEL;
             }
         }
     });

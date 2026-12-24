@@ -25,6 +25,16 @@ test('arrival: nothing missing or no house status sends nothing', () => {
     assert.deepEqual(ids({ bookings }), []);
     assert.deepEqual(ids({ bookings, status: null }), []);
 });
+test('arrival: skips what someone else brings in time, keeps my own offer and late ones', () => {
+    const bookings = [trip('2027-01-08', '2027-01-10')];
+    const withOffer = (email, arrives, until) => ({ ...noMilk, bringing: { milk: { email, arrives, until } } });
+    const other = FAMILY_EMAIL_LIST[2];
+    assert.deepEqual(ids({ bookings, status: withOffer(other, '2027-01-07', '2027-01-09') }), []);
+    assert.equal(ids({ bookings, status: withOffer(other, '2027-01-09', '2027-01-12') }).length, 1);
+    assert.equal(ids({ bookings, status: withOffer(other, '2027-01-02', '2027-01-05') }).length, 1);
+    assert.equal(ids({ bookings, status: withOffer(other, '', '2027-01-20') }).length, 1);
+    assert.equal(ids({ bookings, status: withOffer(me, '2027-01-08', '2027-01-10') }).length, 1);
+});
 test('arrival: late booking is caught the day before, others wait', () => {
     assert.equal(ids({ bookings: [trip('2027-01-07', '2027-01-10')], status: noMilk }).length, 1);
     assert.equal(ids({ bookings: [trip('2027-01-06', '2027-01-10')], status: noMilk }).length, 0);

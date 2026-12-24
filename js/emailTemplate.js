@@ -164,7 +164,7 @@ function shell({ eyebrow, heading, tag = '', preheader = '', bodyHtml, ctaLabel,
             <div style="font-family:${FONT_BODY};font-size:12px;line-height:1.7;color:${C.muted}">
               You are getting this because ${escapeHtml(reason)}.<br>
               <a href="${escapeHtml(sectionUrl(siteUrl, 'calendar'))}" style="color:${C.pineMid};text-decoration:underline">Calendar</a> &nbsp;&middot;&nbsp;
-              <a href="${escapeHtml(sectionUrl(siteUrl, 'stock'))}" style="color:${C.pineMid};text-decoration:underline">Stockroom</a> &nbsp;&middot;&nbsp;
+              <a href="${escapeHtml(sectionUrl(siteUrl, 'stock'))}" style="color:${C.pineMid};text-decoration:underline">Checklist</a> &nbsp;&middot;&nbsp;
               <a href="${escapeHtml(sectionUrl(siteUrl, 'issues'))}" style="color:${C.pineMid};text-decoration:underline">Board</a>
             </div>
           </td>
@@ -405,7 +405,7 @@ export function renderHandoverEmail({
         '',
         note ? `Note for the next guests: ${note}` : 'No note left.',
         '',
-        `Stockroom: ${sectionUrl(siteUrl, 'stock')}`
+        `Checklist: ${sectionUrl(siteUrl, 'stock')}`
     ].filter(Boolean).join('\n');
 
     const bodyHtml = [
@@ -429,12 +429,12 @@ export function renderHandoverEmail({
         html: shell({
             eyebrow: 'Handover',
             heading: allClear ? `${who} left the house spotless` : `${who} signed off the house`,
-            tag: 'Stockroom',
+            tag: 'Checklist',
             preheader: shoppingList.length
                 ? `Bring: ${shoppingList.slice(0, 4).join(', ')}`
                 : (note || 'Everything stocked and checked.').slice(0, 100),
             bodyHtml,
-            ctaLabel: 'Check the Stockroom',
+            ctaLabel: 'Check the supplies',
             ctaUrl: sectionUrl(siteUrl, 'stock'),
             siteUrl
         })

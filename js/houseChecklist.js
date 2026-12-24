@@ -4,21 +4,21 @@
  */
 
 export const SUPPLY_ITEMS = [
-    { key: 'toiletroll', label: 'Toilet Roll' },
-    { key: 'binbags', label: 'Bin Bags' },
-    { key: 'washingupliquid', label: 'Washing Up Liquid' },
-    { key: 'dishwashertabs', label: 'Dishwasher Tabs' },
-    { key: 'washingdetergent', label: 'Washing Detergent' },
-    { key: 'logs', label: 'Logs' },
-    { key: 'oliveoil', label: 'Olive Oil' },
-    { key: 'milk', label: 'Milk' },
-    { key: 'matches', label: 'Matches' },
-    { key: 'shampoo', label: 'Shampoo' }
+    { key: 'washingupliquid', label: 'Washing up liquid', group: 'Kitchen' },
+    { key: 'dishwashertabs', label: 'Dishwasher tablets', group: 'Kitchen' },
+    { key: 'oliveoil', label: 'Olive oil', group: 'Kitchen' },
+    { key: 'milk', label: 'Milk', group: 'Kitchen' },
+    { key: 'toiletroll', label: 'Toilet roll', group: 'Bathroom and laundry' },
+    { key: 'shampoo', label: 'Shampoo', group: 'Bathroom and laundry' },
+    { key: 'washingdetergent', label: 'Washing detergent', group: 'Bathroom and laundry' },
+    { key: 'logs', label: 'Logs', group: 'Fire and bins' },
+    { key: 'matches', label: 'Matches', group: 'Fire and bins' },
+    { key: 'binbags', label: 'Bin bags', group: 'Fire and bins' }
 ];
 
 /** Only the leave-day things people will actually bother with */
 export const HOUSE_CHECKS = [
-    { key: 'fridgeok', label: 'Fridge not a science project' },
+    { key: 'fridgeok', label: 'Fridge cleared' },
     { key: 'dishwasherempty', label: 'Dishwasher emptied' },
     { key: 'binsok', label: 'Bins emptied' }
 ];

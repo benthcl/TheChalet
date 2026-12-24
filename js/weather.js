@@ -419,7 +419,7 @@ function renderWeek(data) {
 
     return `
     <div class="weather-panel">
-        <div class="weather-panel-label">7-day outlook · AROME then ECMWF</div>
+        <div class="weather-panel-label">The next seven days</div>
         <div class="weather-week">${tiles}</div>
     </div>`;
 }
@@ -442,11 +442,11 @@ function renderError(message) {
     const root = document.getElementById('weather-root');
     if (!root) return;
     root.innerHTML = `
-    <div class="weather-error glass-panel rounded-5 p-5 text-center">
+    <div class="weather-error card-white">
         <i class="bi bi-cloud-slash fs-1 text-secondary mb-3 d-block"></i>
-        <h3 class="fw-bold mb-2">Couldn’t load the forecast</h3>
+        <h2>Couldn’t load the forecast</h2>
         <p class="text-secondary mb-4">${escapeHtml(message)}</p>
-        <button type="button" class="btn btn-premium" id="weather-retry-btn">Try again</button>
+        <button type="button" class="btn btn-main" id="weather-retry-btn">Try again</button>
     </div>`;
     document.getElementById('weather-retry-btn')?.addEventListener('click', () => loadWeather({ force: true }));
 }
@@ -480,17 +480,7 @@ function renderHomeWidget(data) {
     if (!el || !data?.current) return;
     const cur = data.current;
     const info = weatherInfo(cur.weather_code);
-    const hi = data.daily?.temperature_2m_max?.[0];
-    const lo = data.daily?.temperature_2m_min?.[0];
-    el.innerHTML = `
-        <div class="d-flex align-items-center gap-3">
-            <i class="bi ${info.icon} fs-1 tone-${escapeHtml(info.tone)} weather-widget-icon"></i>
-            <div class="lh-1">
-                <div class="small fw-bold text-secondary">WEATHER</div>
-                <div class="fw-bold fs-5 text-dark">${roundTemp(cur.temperature_2m)} · ${escapeHtml(info.label)}</div>
-                <div class="small text-secondary">H ${roundTemp(hi)} / L ${roundTemp(lo)}</div>
-            </div>
-        </div>`;
+    el.textContent = `${roundTemp(cur.temperature_2m)} and ${info.label.toLowerCase()}`;
 }
 
 async function loadWeather({ force = false } = {}) {
@@ -506,7 +496,11 @@ async function loadWeather({ force = false } = {}) {
         root.dataset.loaded = '1';
     } catch (err) {
         console.warn('Weather load failed:', err);
-        if (!root.dataset.loaded) renderError(err.message || 'Network error');
+        if (!root.dataset.loaded) {
+            renderError(err.message || 'Network error');
+            const line = document.getElementById('widget-weather');
+            if (line) line.textContent = 'No forecast right now';
+        }
     }
 }
 

@@ -11,22 +11,15 @@ import {
     isDevMode,
     IS_LOCAL
 } from './devMode.js';
-import { initTheme, toggleTheme } from './theme.js';
 import { initInstall } from './install.js';
 import { initWifi, cleanupWifi } from './wifi.js';
+import { initSnow } from './snow.js';
 
-initTheme();
 initInstall();
+initSnow();
 
-const SECTION_GROUPS = {
-    home: null,
-    calendar: 'stay',
-    weather: 'stay',
-    stock: 'stay',
-    issues: 'family',
-    gallery: 'family'
-    // leaderboard is paused: leaving it out makes #leaderboard open Home
-};
+// The leaderboard is paused: leaving it out makes #leaderboard open Home.
+const SECTIONS = ['home', 'calendar', 'weather', 'stock', 'issues', 'gallery'];
 
 // DOM ELEMENTS
 const loginScreen = document.getElementById('login-screen');
@@ -58,16 +51,10 @@ function syncDevModeUi(userEmail) {
 }
 
 function setActiveNav(section) {
-    document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
-    document.querySelectorAll('.dropdown-item').forEach(n => n.classList.remove('active'));
-
-    const group = SECTION_GROUPS[section];
-    if (group) {
-        document.querySelector(`[data-nav-group="${group}"]`)?.classList.add('active');
-        document.querySelector(`.dropdown-item[data-section="${section}"]`)?.classList.add('active');
-    } else {
-        document.querySelector(`.nav-link[data-section="${section}"]`)?.classList.add('active');
-    }
+    document.querySelectorAll('[data-nav]').forEach(link => {
+        if (link.dataset.nav === section) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+    });
 
     // Phone tab bar: sections without their own tab live under "More".
     const tab = document.querySelector(`.tab-item[data-tab="${section}"]`)
@@ -82,7 +69,7 @@ function setActiveNav(section) {
 /** Section named in the address, e.g. #stock. Unknown or missing means home. */
 function sectionFromHash() {
     const name = location.hash.slice(1);
-    return Object.hasOwn(SECTION_GROUPS, name) ? name : 'home';
+    return SECTIONS.includes(name) ? name : 'home';
 }
 
 /** Open a section through the address, so Back and direct links work. */
@@ -118,8 +105,6 @@ onAuthStateChanged(auth, (user) => {
     if (user) {
         if (loginScreen) loginScreen.classList.add('d-none');
         if (dashboard) dashboard.classList.remove('d-none');
-        const userDisplay = document.getElementById('user-display-email');
-        if (userDisplay) userDisplay.textContent = familyName(user.email);
         const moreUser = document.getElementById('more-user');
         if (moreUser) moreUser.textContent = `Signed in as ${familyName(user.email)}`;
 
@@ -169,12 +154,10 @@ document.getElementById('login-form')?.addEventListener('submit', async (e) => {
             ? 'Incorrect email or password.'
             : (error.message || 'Something went wrong.');
         Swal.fire({
-            title: 'Login Failed',
+            title: 'That didn’t work',
             text: message,
             icon: 'error',
-            confirmButtonColor: '#1f3d32',
-            confirmButtonText: 'Try Again',
-            customClass: { popup: 'glass-panel' }
+            confirmButtonText: 'Try again'
         });
     }
 });
@@ -202,16 +185,9 @@ document.getElementById('dev-mode-button')?.addEventListener('click', () => {
     });
 });
 
-document.getElementById('theme-toggle')?.addEventListener('click', () => {
-    toggleTheme();
-});
-
-// NAVIGATION
+// NAVIGATION — the menu and tabs are plain links; hashchange opens the page
 document.querySelectorAll('[data-section]').forEach(link => {
-    link.addEventListener('click', (e) => {
-        e.preventDefault();
-        goTo(link.dataset.section);
-    });
+    link.addEventListener('click', () => goTo(link.dataset.section));
 });
 
 window.addEventListener('hashchange', () => {
@@ -234,27 +210,6 @@ function syncOffline() {
 window.addEventListener('online', syncOffline);
 window.addEventListener('offline', syncOffline);
 syncOffline();
-
-// Close mobile navbar on link click / outside tap
-document.addEventListener('DOMContentLoaded', () => {
-    const navLinks = document.querySelectorAll('.navbar-nav .nav-link, .navbar-nav .dropdown-item');
-    const navCollapse = document.getElementById('navbarNav');
-    if (!navCollapse || typeof bootstrap === 'undefined') return;
-
-    const bsCollapse = bootstrap.Collapse.getOrCreateInstance(navCollapse, { toggle: false });
-
-    navLinks.forEach(link => {
-        link.addEventListener('click', () => {
-            if (navCollapse.classList.contains('show') && link.dataset.section) bsCollapse.hide();
-        });
-    });
-
-    document.addEventListener('click', (e) => {
-        if (!navCollapse.contains(e.target) && !e.target.closest('.navbar-toggler') && navCollapse.classList.contains('show')) {
-            bsCollapse.hide();
-        }
-    });
-});
 
 // --- LIGHTBOX LOGIC ---
 window.openLightbox = (src, caption) => {

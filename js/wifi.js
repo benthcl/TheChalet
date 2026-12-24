@@ -34,12 +34,10 @@ async function editWifi() {
     const { value } = await Swal.fire({
         title: 'WiFi details',
         html: `
-            <input id="wifi-edit-network" class="form-control rounded-4 p-3 mb-3" placeholder="Network name" aria-label="Network name" autocomplete="off" autocapitalize="off" spellcheck="false">
-            <input id="wifi-edit-password" class="form-control rounded-4 p-3" placeholder="Password" aria-label="Password" autocomplete="off" autocapitalize="off" spellcheck="false">`,
+            <input id="wifi-edit-network" class="form-control mb-3" placeholder="Network name" aria-label="Network name" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <input id="wifi-edit-password" class="form-control" placeholder="Password" aria-label="Password" autocomplete="off" autocapitalize="off" spellcheck="false">`,
         showCancelButton: true,
         confirmButtonText: 'Save',
-        confirmButtonColor: '#1f3d32',
-        customClass: { popup: 'glass-panel' },
         didOpen: () => {
             document.getElementById('wifi-edit-network').value = current.network;
             document.getElementById('wifi-edit-password').value = current.password;

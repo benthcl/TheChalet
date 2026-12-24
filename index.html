@@ -4,20 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>The Chalet</title>
-    <meta name="description" content="Family portal for the chalet — trips, board, stock & weather.">
-    <meta name="theme-color" content="#1f3d32">
+    <meta name="description" content="Family portal for the chalet — trips, board, checklist & weather.">
+    <meta name="theme-color" content="#14305e">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Chalet">
-    <script>
-        (function () {
-            try {
-                var t = localStorage.getItem('chalet.theme');
-                if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
-            } catch (e) {}
-        })();
-    </script>
     <script>
         // Fires early, so keep it for js/install.js.
         window.addEventListener('beforeinstallprompt', function (e) {
@@ -29,183 +21,307 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <div id="login-screen" class="d-flex flex-column justify-content-center align-items-center min-vh-100">
-        <div class="glass-panel p-5 rounded-5 shadow-lg text-center" style="max-width: 400px; width: 90%;">
-            <div class="login-mark"><span class="chalet-mark" aria-hidden="true"></span></div>
-            <h2 class="fw-bold mb-1">The Chalet</h2>
-            <p class="text-secondary mb-4 small">Family member access</p>
-            <form id="login-form">
-                <input type="email" class="form-control form-control-lg border-0 bg-white bg-opacity-50 mb-3 rounded-pill px-4" id="loginEmail" placeholder="Email" required>
-                <input type="password" class="form-control form-control-lg border-0 bg-white bg-opacity-50 mb-4 rounded-pill px-4" id="loginPassword" placeholder="Password" required>
-                <button type="submit" class="btn btn-premium w-100 btn-lg">Enter Chalet</button>
-            </form>
-        </div>
+    <div id="login-screen">
+        <form id="login-form" class="login-card">
+            <h1>The Chalet</h1>
+            <p>Sign in with your family email.</p>
+            <label for="loginEmail">Email</label>
+            <input type="email" class="form-control" id="loginEmail" autocomplete="username" required>
+            <label for="loginPassword">Password</label>
+            <input type="password" class="form-control" id="loginPassword" autocomplete="current-password" required>
+            <button type="submit" class="btn btn-main w-100">Come in</button>
+        </form>
     </div>
 
-    <div id="dashboard" class="d-none min-vh-100 d-flex flex-column">
-        
-        <nav class="navbar navbar-expand-lg chalet-navbar sticky-top px-4 py-3 shadow-sm">
-            <div class="container-fluid">
-                <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#" data-section="home">
-                    <span class="chalet-mark" aria-hidden="true"></span><span>The Chalet</span>
-                </a>
-                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
-                    <ul class="navbar-nav align-items-lg-center gap-1 gap-lg-2">
-                        <li class="nav-item">
-                            <a class="nav-link active fw-bold" href="#" data-section="home">Home</a>
-                        </li>
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle fw-bold" href="#" data-bs-toggle="dropdown" data-nav-group="stay" aria-expanded="false">Stay</a>
-                            <ul class="dropdown-menu dropdown-menu-end chalet-dropdown">
-                                <li><a class="dropdown-item" href="#" data-section="calendar"><i class="bi bi-calendar3 me-2"></i>Calendar</a></li>
-                                <li><a class="dropdown-item" href="#" data-section="weather"><i class="bi bi-cloud-sun me-2"></i>Weather</a></li>
-                                <li><a class="dropdown-item" href="#" data-section="stock"><i class="bi bi-box-seam me-2"></i>Stockroom</a></li>
-                            </ul>
-                        </li>
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle fw-bold" href="#" data-bs-toggle="dropdown" data-nav-group="family" aria-expanded="false">Family</a>
-                            <ul class="dropdown-menu dropdown-menu-end chalet-dropdown">
-                                <li><a class="dropdown-item" href="#" data-section="issues"><i class="bi bi-clipboard2-pulse me-2"></i>Board</a></li>
-                                <li><a class="dropdown-item" href="#" data-section="gallery"><i class="bi bi-images me-2"></i>Gallery</a></li>
-                                <li><span class="dropdown-item disabled" aria-disabled="true"><i class="bi bi-trophy me-2"></i>Leaderboard (paused)</span></li>
-                            </ul>
-                        </li>
-                        <li class="nav-item d-none" id="dev-mode-nav-item">
-                            <button type="button" id="dev-mode-button" class="btn btn-sm rounded-pill px-3 dev-mode-btn" title="Developer mode">
-                                <i class="bi bi-tools me-1"></i>Dev
-                            </button>
-                        </li>
-                        <li class="nav-item d-none d-lg-block text-secondary small ps-lg-2" id="user-display-email"></li>
-                        <li class="nav-item">
-                            <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Switch theme" title="Dark mode">
-                                <i class="bi bi-moon-stars-fill"></i>
-                            </button>
-                        </li>
-                        <li class="nav-item"><button id="logout-button" class="btn btn-outline-dark rounded-pill px-4 btn-sm">Logout</button></li>
-                    </ul>
+    <div id="dashboard" class="d-none">
+        <div id="dev-mode-banner" class="dev-mode-banner d-none" role="status">Developer mode: family emails are muted, but changes are real.</div>
+
+        <div class="site">
+            <header class="bar">
+                <div class="wrap">
+                    <a class="brand" href="#home">The Chalet</a>
+                    <nav aria-label="Main">
+                        <a href="#home" data-nav="home">Home</a>
+                        <a href="#calendar" data-nav="calendar">Calendar</a>
+                        <a href="#issues" data-nav="issues">Board</a>
+                        <a href="#stock" data-nav="stock">Checklist</a>
+                        <a href="#weather" data-nav="weather">Weather</a>
+                        <a href="#gallery" data-nav="gallery">Gallery</a>
+                        <span class="off" aria-disabled="true" title="Paused for now">Leaderboard</span>
+                        <span class="d-none" id="dev-mode-nav-item"><button type="button" id="dev-mode-button">Dev</button></span>
+                        <button type="button" id="logout-button">Log out</button>
+                    </nav>
                 </div>
-            </div>
-        </nav>
+            </header>
 
-        <div id="dev-mode-banner" class="dev-mode-banner d-none" role="status">
-            <i class="bi bi-tools me-2"></i>
-            <span>Developer mode — family emails muted</span>
-            <span class="dev-mode-banner-hint">Live data still writes to Firebase</span>
-        </div>
-
-        <main class="flex-grow-1 p-3 p-md-5">
-            <div class="container-xl">
-                
-                <section id="home-section" class="dashboard-section active fade-in py-2">
-                    <h1 class="visually-hidden">The Chalet</h1>
-                    <div class="home-stack" id="home-stack">
-                        <div id="my-trip" class="home-card my-trip d-none"></div>
-
-                        <div class="home-card book-card" id="home-book">
-                            <div>
-                                <h2 class="home-block-title" id="book-title">Book your dates</h2>
-                                <p class="mb-0">See who’s there and choose your days.</p>
-                            </div>
-                            <a class="btn btn-premium btn-lg" href="#calendar">Open the calendar</a>
+            <main>
+                <section id="home-section" class="dashboard-section">
+                    <div class="hero">
+                        <div class="hero-photo"></div>
+                        <canvas id="snow" aria-hidden="true"></canvas>
+                        <div class="wrap">
+                            <h1 id="trip-title">The Chalet</h1>
+                            <p id="trip-text"></p>
+                            <div class="acts" id="trip-actions"><a class="btn btn-light-solid" href="#calendar">Open the calendar</a></div>
+                        </div>
+                    </div>
+                    <div id="home-stack">
+                        <div class="facts wrap" id="home-today">
+                            <a class="fact" href="#weather"><i class="bi bi-cloud-sun" aria-hidden="true"></i><span><span class="muted">Weather now</span><strong id="widget-weather">…</strong></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                            <a class="fact" href="#stock"><i class="bi bi-box-seam" aria-hidden="true"></i><span><span class="muted">In the house</span><strong id="widget-status">…</strong></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                            <a class="fact" href="#issues"><i class="bi bi-tools" aria-hidden="true"></i><span><span class="muted">On the board</span><strong id="widget-issues">…</strong></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
                         </div>
 
-                        <div class="home-block" id="home-today">
-                            <h2 class="home-block-title mb-3">The house today</h2>
-                            <div class="home-glance-grid">
-                                <button type="button" class="home-card home-card-click" onclick="document.querySelector('[data-section=\'weather\']').click()">
-                                    <div class="widget-icon-box widget-weather"><i class="bi bi-cloud-sun-fill"></i></div>
-                                    <div id="widget-weather"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div></div>
-                                </button>
-                                <button type="button" class="home-card home-card-click" onclick="document.querySelector('[data-section=\'stock\']').click()">
-                                    <div class="widget-icon-box widget-stock"><i class="bi bi-box-seam-fill"></i></div>
-                                    <div id="widget-status"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div></div>
-                                </button>
-                                <button type="button" class="home-card home-card-click" onclick="document.querySelector('[data-section=\'issues\']').click()">
-                                    <div class="widget-icon-box widget-issue"><i class="bi bi-tools"></i></div>
-                                    <div id="widget-issues"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div></div>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="home-block" id="home-notes">
-                            <h2 class="home-block-title mb-3">From the last guests</h2>
-                            <div class="home-notes-grid">
-                                <button type="button" class="home-card home-card-click home-card-tall" onclick="document.querySelector('[data-section=\'stock\']').click()">
-                                    <div class="d-flex align-items-center gap-3 mb-3">
-                                        <div class="widget-icon-box widget-stock mb-0"><i class="bi bi-cart3"></i></div>
-                                        <div class="text-start">
-                                            <h3 class="home-card-title">Shopping list</h3>
-                                            <p class="text-secondary small m-0">Empty basics from the stockroom</p>
-                                        </div>
-                                    </div>
-                                    <div id="shopping-list-widget" class="text-start">
-                                        <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
-                                    </div>
-                                </button>
-                                <div class="home-card home-card-tall">
-                                    <div class="d-flex align-items-center gap-3 mb-3">
-                                        <div class="widget-icon-box widget-board mb-0"><i class="bi bi-chat-quote-fill"></i></div>
-                                        <div>
-                                            <h3 class="home-card-title">Last handover</h3>
-                                            <p class="text-secondary small m-0">Note left for whoever arrives next</p>
-                                        </div>
-                                    </div>
-                                    <div id="last-handover-note">
-                                        <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
-                                    </div>
+                        <div class="timber eave d-none" id="home-bring">
+                            <div class="wrap">
+                                <div>
+                                    <h2>Please bring</h2>
+                                    <p id="bring-text" aria-live="polite"></p>
                                 </div>
+                                <ul class="bring-list" id="bring-list"></ul>
                             </div>
                         </div>
 
-                        <div id="home-wifi">
-                                <div class="home-card home-card-tall">
-                                    <div class="d-flex align-items-center gap-3 mb-4">
-                                        <div class="home-inline-icon"><i class="bi bi-wifi"></i></div>
-                                        <h3 class="home-card-title m-0">WiFi</h3>
-                                        <button type="button" id="wifi-edit" class="btn btn-sm home-copy-btn rounded-circle ms-auto d-none" title="Edit WiFi details" aria-label="Edit WiFi details"><i class="bi bi-pencil"></i></button>
-                                    </div>
-                                    <div class="home-wifi-row">
-                                        <div class="home-inset">
-                                            <div class="small fw-bold text-secondary mb-1">NETWORK</div>
-                                            <div class="fs-5 fw-bold text-break" id="wifi-network">…</div>
-                                        </div>
-                                        <div class="home-inset d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <div class="small fw-bold text-secondary mb-1">PASSWORD</div>
-                                                <div class="fs-5 fw-bold font-monospace text-break" id="wifi-password">…</div>
-                                            </div>
-                                            <button type="button" id="wifi-copy" class="btn btn-sm home-copy-btn rounded-circle flex-shrink-0 d-none" title="Copy password" aria-label="Copy password"><i class="bi bi-clipboard"></i></button>
-                                        </div>
-                                    </div>
-                                </div>
+                        <div class="quote-band d-none" id="home-notes">
+                            <div class="wrap">
+                                <h2>From the last guests</h2>
+                                <blockquote id="last-handover-note"></blockquote>
+                                <p id="last-handover-by"></p>
+                            </div>
                         </div>
 
-                    <div id="install-card" class="home-card install-card d-none">
-                        <img src="./icons/icon-192.png" alt="" class="install-card-icon">
-                        <div class="install-card-text">
-                            <strong>Put the Chalet on your phone</strong>
-                            <span>Opens like an app, straight from your home screen.</span>
+                        <div class="wrap" id="home-wifi">
+                            <div class="card-white wifi">
+                                <h2>WiFi</h2>
+                                <div><span class="muted">Network</span><b id="wifi-network">…</b></div>
+                                <div><span class="muted">Password</span><b id="wifi-password">…</b></div>
+                                <button type="button" id="wifi-copy" class="btn btn-main d-none">Copy password</button>
+                                <button type="button" id="wifi-edit" class="btn btn-line d-none">Edit</button>
+                            </div>
                         </div>
-                        <button type="button" class="btn btn-premium install-card-btn" data-install>Install</button>
-                        <button type="button" id="install-dismiss" class="btn-close install-card-close" aria-label="Hide this"></button>
+
+                        <div class="wrap d-none" id="install-card">
+                            <div class="card-white install-card">
+                                <img src="./icons/icon-192.png" alt="" class="install-card-icon">
+                                <div class="install-card-text">
+                                    <strong>Put the Chalet on your phone</strong>
+                                    <span>It opens like an app, straight from your home screen.</span>
+                                </div>
+                                <button type="button" class="btn btn-main install-card-btn" data-install>Install</button>
+                                <button type="button" id="install-dismiss" class="btn-close install-card-close" aria-label="Hide this"></button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="calendar-section" class="dashboard-section d-none">
+                <header class="page-head">
+                    <div class="wrap">
+                        <div>
+                            <h1>Calendar</h1>
+                            <p id="calendar-now"></p>
+                        </div>
+                        <button type="button" class="btn btn-light-solid" id="btn-new-trip">Book your dates</button>
+                    </div>
+                </header>
+                    <div class="wrap two">
+                        <div class="card-white month">
+                            <div class="month-bar">
+                                <h2 id="month-title" aria-live="polite"></h2>
+                                <button type="button" id="month-today" class="d-none">Today</button>
+                                <button type="button" id="month-prev" aria-label="Previous month"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                                <button type="button" id="month-next" aria-label="Next month"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                            </div>
+                            <div id="month-grid"></div>
+                            <div class="picked" id="picked-day" aria-live="polite"></div>
+                        </div>
+                        <aside>
+                            <div class="card-navy d-none" id="next-stay"></div>
+                            <h2 class="side-title" id="coming-title">Coming up</h2>
+                            <ul class="coming" id="coming-up"></ul>
+                        </aside>
+                    </div>
+                </section>
+
+                <section id="issues-section" class="dashboard-section d-none">
+                <header class="page-head">
+                    <div class="wrap">
+                        <div>
+                            <h1>Board</h1>
+                            <p>What needs fixing, and who fixed it.</p>
+                        </div>
+                        <button type="button" class="btn btn-light-solid" data-bs-toggle="modal" data-bs-target="#addIssueModal">Report a problem</button>
+                    </div>
+                </header>
+                    <div class="wrap board">
+                        <div class="board-filter-bar">
+                            <button type="button" class="board-filter-btn active" data-board-filter="open">Open</button>
+                            <button type="button" class="board-filter-btn" data-board-filter="resolved">Fixed</button>
+                        </div>
+                        <div id="complaints-list" class="reports"></div>
+                    </div>
+                </section>
+
+                <section id="stock-section" class="dashboard-section d-none">
+                <header class="page-head">
+                    <div class="wrap">
+                        <div>
+                            <h1>Before you go</h1>
+                            <p>A quick look round, so the next family knows what to bring.</p>
+                        </div>
+                    </div>
+                </header>
+                    <div class="wrap two">
+                        <div>
+                            <p class="read-only d-none" id="readOnlyBanner"><i class="bi bi-lock" aria-hidden="true"></i>You can tick things off while you’re staying at the chalet.</p>
+                            <div class="block-title"><h2>Supplies</h2><span id="stock-count" aria-live="polite"></span></div>
+                            <div class="stock-line"><i id="stock-level"></i></div>
+                            <p class="muted stock-hint">Untick anything that’s running out.</p>
+                            <div class="groups" id="essentials-grid"></div>
+                        </div>
+                        <div>
+                            <div class="block-title"><h2>Last checks</h2></div>
+                            <div class="group" id="checks-grid"></div>
+                            <div class="group-extra d-none" id="laundryLocationBox">
+                                <label for="laundryLocation">Where is the dirty laundry?</label>
+                                <input type="text" id="laundryLocation" class="form-control" placeholder="Blue bag in the hallway" disabled>
+                            </div>
+
+                            <div class="block-title"><h2>Left to eat and drink</h2></div>
+                            <div class="group" id="pantry-grid"></div>
+                            <div class="group-extra">
+                                <label for="pantryDetails">What food is there?</label>
+                                <textarea id="pantryDetails" class="form-control" rows="2" placeholder="Pasta, tomato sauce, a litre of milk" disabled></textarea>
+                            </div>
+
+                            <div class="block-title"><h2><label for="nextGuestNote">A note for the next family</label></h2></div>
+                            <textarea id="nextGuestNote" class="form-control" rows="3" placeholder="Anything they should know" disabled></textarea>
+
+                            <div class="card-navy sign-off">
+                                <span>The next family will be asked to bring</span>
+                                <h2 id="stock-summary" aria-live="polite">…</h2>
+                                <p id="stock-todo"></p>
+                                <button type="button" id="btn-publish-report" class="btn btn-light-solid" disabled>Finish and sign off</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="wrap earlier">
+                        <h2>Earlier sign-offs</h2>
+                        <div id="handover-list"></div>
+                    </div>
+                </section>
+
+                <section id="weather-section" class="dashboard-section d-none">
+                <header class="page-head">
+                    <div class="wrap">
+                        <div>
+                            <h1>Weather</h1>
+                            <p>Les Contamines-Montjoie. The forecast updates by itself.</p>
+                        </div>
+                    </div>
+                </header>
+                    <div class="wrap" id="weather-root"></div>
+                </section>
+
+                <section id="gallery-section" class="dashboard-section d-none">
+                <header class="page-head">
+                    <div class="wrap">
+                        <div>
+                            <h1>Gallery</h1>
+                            <p>Family moments in the mountains.</p>
+                        </div>
+                        <a href="https://www.dropbox.com/" target="_blank" rel="noopener" class="btn btn-light-solid">Full archive</a>
+                    </div>
+                </header>
+                    <div class="wrap">
+                    <div class="gallery-grid">
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/img_1047.jpg', '')">
+                        <img src="photos/img_1047.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/sue%2Balex.jpg', '')">
+                        <img src="photos/sue%2Balex.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/cheers.jpg', '')">
+                        <img src="photos/cheers.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/dsc01510.jpg', '')">
+                        <img src="photos/dsc01510.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/5_boys_on_sofa.jpg', '')">
+                        <img src="photos/5_boys_on_sofa.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/img_6524.jpg', '')">
+                        <img src="photos/img_6524.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/p7260028.jpg', '')">
+                        <img src="photos/p7260028.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/img_3386.jpg', '')">
+                        <img src="photos/img_3386.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/2_little_monkeys.jpg', '')">
+                        <img src="photos/2_little_monkeys.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/xmas3.jpg', '')">
+                        <img src="photos/xmas3.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/dsc01992.jpg', '')">
+                        <img src="photos/dsc01992.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/p4070399.jpg', '')">
+                        <img src="photos/p4070399.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/img_3560.jpg', '')">
+                        <img src="photos/img_3560.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/11a_0015.jpg', '')">
+                        <img src="photos/11a_0015.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/picnic3.jpg', '')">
+                        <img src="photos/picnic3.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/p1020435.jpg', '')">
+                        <img src="photos/p1020435.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/img_6538.jpg', '')">
+                        <img src="photos/img_6538.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
+                    <div class="gallery-item" onclick="openLightbox('photos/dsc02026.jpg', '')">
+                        <img src="photos/dsc02026.jpg" alt="Family photo" loading="lazy">
+                    </div>
+                    
                     </div>
                     </div>
                 </section>
 
-                <section id="leaderboard-section" class="dashboard-section d-none fade-in">
+                <section id="leaderboard-section" class="dashboard-section d-none wrap">
                     <div class="glass-panel p-4 rounded-5 mb-4">
                         <div class="d-flex align-items-center gap-3 mb-1">
                             <div class="widget-icon-box widget-board mb-0"><i class="bi bi-trophy-fill"></i></div>
@@ -249,271 +365,22 @@
                         </div>
                     </div>
                 </section>
-
-                <section id="issues-section" class="dashboard-section d-none fade-in">
-                    <div class="d-flex justify-content-between align-items-center mb-4 glass-panel p-4 rounded-4 flex-wrap gap-3">
-                        <div>
-                            <h2 class="fw-bold m-0">Community Board</h2>
-                            <p class="text-secondary m-0 small">Report problems, vote, and mark them fixed when done.</p>
-                        </div>
-                        <button class="btn btn-premium" data-bs-toggle="modal" data-bs-target="#addIssueModal"><i class="bi bi-plus-lg me-2"></i>New Report</button>
-                    </div>
-                    <div class="board-filter-bar mb-4">
-                        <button type="button" class="board-filter-btn active" data-board-filter="open">Open</button>
-                        <button type="button" class="board-filter-btn" data-board-filter="resolved">Resolved</button>
-                    </div>
-                    <div id="complaints-list" class="row g-4"></div>
-                </section>
-
-                <section id="calendar-section" class="dashboard-section d-none fade-in">
-                    <div class="glass-panel p-4 rounded-5">
-                        <div class="d-flex justify-content-between align-items-center mb-4">
-                            <div><h2 class="fw-bold m-0">Trip Planner</h2><p class="text-secondary m-0 small">Click a trip to view, edit, or cancel.</p></div>
-                            <button class="btn btn-premium" id="btn-new-trip" data-bs-toggle="modal" data-bs-target="#addTripModal"><i class="bi bi-calendar-plus me-2"></i>Book Dates</button>
-                        </div>
-                        <div id='calendar' class="bg-white rounded-4 p-3 shadow-sm"></div>
-                    </div>
-                </section>
-
-                <section id="weather-section" class="dashboard-section d-none fade-in">
-                    <div class="glass-panel p-4 rounded-5 mb-4">
-                        <div class="d-flex justify-content-between align-items-end flex-wrap gap-3">
-                            <div>
-                                <h2 class="fw-bold m-0">Mountain Weather</h2>
-                                <p class="text-secondary m-0 small">Les Contamines-Montjoie — Météo-France AROME, updates on its own.</p>
-                            </div>
-                            <div class="section-label mb-0">Météo-France</div>
-                        </div>
-                    </div>
-                    <div id="weather-root"></div>
-                </section>
-
-                <section id="stock-section" class="dashboard-section d-none fade-in stock-stage">
-                    <div class="glass-panel p-4 rounded-5 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3 stock-rise">
-                        <div>
-                            <p class="section-label mb-1">Leave checklist</p>
-                            <h2 class="fw-bold m-0">The Stockroom</h2>
-                            <p class="text-secondary m-0 small">Quick leave check — then sign off.</p>
-                        </div>
-                        <button id="btn-publish-report" onclick="window.publishHandover()" class="btn btn-dark rounded-pill px-4 py-2 shadow-sm" disabled>
-                            <i class="bi bi-file-earmark-check me-2"></i>Sign-Off & Publish Report
-                        </button>
-                    </div>
-
-                    <div id="readOnlyBanner" class="alert alert-warning border-0 bg-warning bg-opacity-10 text-warning-emphasis d-flex align-items-center gap-2 mb-4 d-none">
-                        <i class="bi bi-lock-fill"></i>
-                        <span class="small fw-bold">View Only. You must be checked-in on the Calendar to edit stock.</span>
-                    </div>
-
-                    <div class="row g-4 mb-5">
-                        <div class="col-md-6 stock-rise" style="--rise: 1">
-                            <div class="card h-100 shadow-sm glass-panel border-0 stock-card-live">
-                                <div class="card-body p-4">
-                                    <div class="d-flex align-items-center gap-3 mb-3">
-                                        <div class="bg-primary bg-opacity-10 p-3 rounded-circle text-primary stock-icon-bob"><i class="bi bi-basket-fill fs-4"></i></div>
-                                        <h4 class="fw-bold m-0">Laundry</h4>
-                                    </div>
-                                    <div class="form-check form-switch mb-3">
-                                        <input class="form-check-input" type="checkbox" id="laundryToggle" style="width: 3em; height: 1.5em;" disabled>
-                                        <label class="form-check-label ms-2 fw-bold pt-1" for="laundryToggle">Dirty Laundry Left?</label>
-                                    </div>
-                                    <div id="laundryLocationBox" class="d-none">
-                                        <label class="small text-secondary fw-bold mb-1">WHERE IS IT?</label>
-                                        <input type="text" id="laundryLocation" onchange="window.saveLaundry()" class="form-control bg-light border-0 rounded-4 p-3" placeholder="e.g. Blue bag in the hallway..." disabled>
-                                    </div>
-                                    <div id="laundryCleanMsg" class="text-success small fw-bold mt-2">
-                                        <i class="bi bi-check-circle me-1"></i> No dirty laundry. House is clean.
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-md-6 stock-rise" style="--rise: 2">
-                            <div class="card h-100 shadow-sm glass-panel border-0 stock-card-live">
-                                <div class="card-body p-4">
-                                    <div class="d-flex align-items-center gap-3 mb-3">
-                                        <div class="bg-success bg-opacity-10 p-3 rounded-circle text-success stock-icon-bob"><i class="bi bi-cup-hot-fill fs-4"></i></div>
-                                        <h4 class="fw-bold m-0">Arrival Basics</h4>
-                                    </div>
-                                    <div class="d-flex gap-2 mb-3">
-                                        <button onclick="window.togglePantry('tea')" id="btn-tea" class="btn btn-light flex-grow-1 py-2 rounded-4 border-0 shadow-sm text-secondary" disabled>
-                                            <i class="bi bi-cup-hot me-1"></i> Tea/Coffee
-                                        </button>
-                                        <button onclick="window.togglePantry('meal')" id="btn-meal" class="btn btn-light flex-grow-1 py-2 rounded-4 border-0 shadow-sm text-secondary" disabled>
-                                            <i class="bi bi-egg-fried me-1"></i> 1 Meal
-                                        </button>
-                                    </div>
-                                    <label class="small text-secondary fw-bold mb-1">FOOD DETAILS</label>
-                                    <textarea id="pantryDetails" onblur="window.savePantry()" class="form-control bg-light border-0 rounded-4 p-3 small" rows="2" placeholder="e.g. 500g Pasta, Tomato Sauce, 1L Milk..." disabled></textarea>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 stock-rise" style="--rise: 3">
-                            <div class="card shadow-sm glass-panel border-0 stock-card-live">
-                                <div class="card-body p-4">
-                                    <h5 class="fw-bold mb-1">Basics</h5>
-                                    <p class="text-secondary small mb-4">Tap green if it’s there for the next guests.</p>
-                                    <div class="row g-3" id="essentials-grid"></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 stock-rise" style="--rise: 4">
-                            <div class="card shadow-sm glass-panel border-0 stock-card-live">
-                                <div class="card-body p-4">
-                                    <h5 class="fw-bold mb-1">Before you go</h5>
-                                    <p class="text-secondary small mb-4">Three quick checks. That’s it.</p>
-                                    <div class="row g-3" id="checks-grid"></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 stock-rise" style="--rise: 5">
-                            <div class="card shadow-sm glass-panel border-0 stock-card-live">
-                                <div class="card-body p-4">
-                                    <h5 class="fw-bold mb-1">Note for next guests</h5>
-                                    <p class="text-secondary small mb-3">Optional — anything useful to know.</p>
-                                    <textarea id="nextGuestNote" onblur="window.saveNextGuestNote()" class="form-control bg-light border-0 rounded-4 p-3" rows="2" placeholder="e.g. Hot water takes 2 mins. Spare duvet in the loft…" disabled></textarea>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <h4 class="fw-bold mb-3 px-2 mt-5">Previous Handovers</h4>
-                    <div class="stream-wrapper position-relative">
-                        <button id="scrollLeftBtn" class="scroll-btn left hidden" onclick="window.scrollStream(-1)">
-                            <i class="bi bi-chevron-left text-dark"></i>
-                        </button>
-                        <div id="handover-list" class="card-stream-container"></div>
-                        <button id="scrollRightBtn" class="scroll-btn right" onclick="window.scrollStream(1)">
-                            <i class="bi bi-chevron-right text-dark"></i>
-                        </button>
-                    </div>
-                </section>
-
-                <section id="gallery-section" class="dashboard-section d-none fade-in">
-                    <div class="glass-panel p-4 rounded-5 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-3">
-                        <div>
-                            <h2 class="fw-bold m-0">Family Moments</h2>
-                            <p class="text-secondary m-0 small">The best memories from the mountains.</p>
-                        </div>
-                        <a href="https://www.dropbox.com/" target="_blank" class="btn btn-premium rounded-pill px-4">
-                            <i class="bi bi-cloud-arrow-down-fill me-2"></i>Full Archive
-                        </a>
-                    </div>
-
-                    <div class="gallery-grid">
-
-                    <div class="gallery-item" onclick="openLightbox('photos/img_1047.jpg', '')">
-                        <img src="photos/img_1047.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/sue%2Balex.jpg', '')">
-                        <img src="photos/sue%2Balex.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/cheers.jpg', '')">
-                        <img src="photos/cheers.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/dsc01510.jpg', '')">
-                        <img src="photos/dsc01510.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/5_boys_on_sofa.jpg', '')">
-                        <img src="photos/5_boys_on_sofa.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/img_6524.jpg', '')">
-                        <img src="photos/img_6524.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/p7260028.jpg', '')">
-                        <img src="photos/p7260028.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/img_3386.jpg', '')">
-                        <img src="photos/img_3386.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/2_little_monkeys.jpg', '')">
-                        <img src="photos/2_little_monkeys.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/xmas3.jpg', '')">
-                        <img src="photos/xmas3.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/dsc01992.jpg', '')">
-                        <img src="photos/dsc01992.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/p4070399.jpg', '')">
-                        <img src="photos/p4070399.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/img_3560.jpg', '')">
-                        <img src="photos/img_3560.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/11a_0015.jpg', '')">
-                        <img src="photos/11a_0015.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/picnic3.jpg', '')">
-                        <img src="photos/picnic3.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/p1020435.jpg', '')">
-                        <img src="photos/p1020435.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/img_6538.jpg', '')">
-                        <img src="photos/img_6538.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    <div class="gallery-item" onclick="openLightbox('photos/dsc02026.jpg', '')">
-                        <img src="photos/dsc02026.jpg" alt="Gallery Photo" loading="lazy">
-                        <div class="gallery-overlay"><i class="bi bi-arrows-angle-expand fs-2 text-white drop-shadow"></i></div>
-                    </div>
-
-                    </div>
-                </section>
-
-            </div>
-        </main>
+            </main>
+        </div>
 
         <nav class="tab-bar" aria-label="Main">
-            <button type="button" class="tab-item" data-section="home" data-tab="home"><i class="bi bi-house-door-fill" aria-hidden="true"></i><span>Home</span></button>
-            <button type="button" class="tab-item" data-section="calendar" data-tab="calendar"><i class="bi bi-calendar3" aria-hidden="true"></i><span>Calendar</span></button>
-            <button type="button" class="tab-item" data-section="issues" data-tab="issues"><i class="bi bi-clipboard2-pulse" aria-hidden="true"></i><span>Board</span></button>
-            <button type="button" class="tab-item" data-section="stock" data-tab="stock"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Stock</span></button>
+            <a class="tab-item" href="#home" data-tab="home"><i class="bi bi-house-door" aria-hidden="true"></i><span>Home</span></a>
+            <a class="tab-item" href="#calendar" data-tab="calendar"><i class="bi bi-calendar3" aria-hidden="true"></i><span>Calendar</span></a>
+            <a class="tab-item" href="#issues" data-tab="issues"><i class="bi bi-tools" aria-hidden="true"></i><span>Board</span></a>
+            <a class="tab-item" href="#stock" data-tab="stock"><i class="bi bi-check2-square" aria-hidden="true"></i><span>Checklist</span></a>
             <button type="button" class="tab-item" data-tab="more" data-bs-toggle="offcanvas" data-bs-target="#more-sheet" aria-controls="more-sheet"><i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span></button>
         </nav>
 
         <div class="offcanvas offcanvas-bottom more-sheet" tabindex="-1" id="more-sheet" aria-labelledby="more-sheet-title">
             <div class="offcanvas-header">
                 <div>
-                    <h5 class="offcanvas-title fw-bold" id="more-sheet-title">More</h5>
-                    <div class="small text-secondary" id="more-user"></div>
+                    <h2 class="offcanvas-title" id="more-sheet-title">More</h2>
+                    <div class="muted" id="more-user"></div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
             </div>
@@ -521,33 +388,31 @@
                 <button type="button" class="more-item" data-section="weather" data-bs-dismiss="offcanvas"><i class="bi bi-cloud-sun" aria-hidden="true"></i><span>Weather</span></button>
                 <button type="button" class="more-item" data-section="gallery" data-bs-dismiss="offcanvas"><i class="bi bi-images" aria-hidden="true"></i><span>Gallery</span></button>
                 <button type="button" class="more-item" disabled><i class="bi bi-trophy" aria-hidden="true"></i><span>Leaderboard</span><span class="more-state">Paused</span></button>
-                <hr class="more-divider">
                 <button type="button" class="more-item" id="more-install" data-install data-bs-dismiss="offcanvas"><i class="bi bi-phone" aria-hidden="true"></i><span>Install the app</span></button>
-                <button type="button" class="more-item" id="more-theme" data-proxy="theme-toggle"><i class="bi bi-moon-stars" aria-hidden="true"></i><span>Light / dark mode</span></button>
-                <button type="button" class="more-item" id="more-dev" data-proxy="dev-mode-button" data-bs-dismiss="offcanvas"><i class="bi bi-tools" aria-hidden="true"></i><span>Developer mode</span><span class="more-state" id="more-dev-state">Off</span></button>
-                <button type="button" class="more-item" data-proxy="logout-button" data-bs-dismiss="offcanvas"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Logout</span></button>
+                <button type="button" class="more-item" id="more-dev" data-proxy="dev-mode-button" data-bs-dismiss="offcanvas"><i class="bi bi-code-slash" aria-hidden="true"></i><span>Developer mode</span><span class="more-state" id="more-dev-state">Off</span></button>
+                <button type="button" class="more-item" data-proxy="logout-button" data-bs-dismiss="offcanvas"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Log out</span></button>
             </div>
         </div>
     </div>
 
     <div class="modal fade" id="addTripModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-5 glass-panel">
-                <div class="modal-header border-0 pb-0 pt-4 px-4">
-                    <h4 class="modal-title fw-bold" id="tripModalTitle">Plan a Trip</h4>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="tripModalTitle">Book your dates</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <form id="booking-form">
                         <input type="hidden" id="tripEditId" value="">
-                        <div class="mb-3"><label class="form-label small fw-bold text-secondary">WHO IS GOING?</label><input type="text" class="form-control bg-light border-0 rounded-4 p-3" id="tripTitle" placeholder="e.g. Thomas + 4 Friends" required></div>
+                        <div class="mb-3"><label class="form-label" for="tripTitle">Who is going?</label><input type="text" class="form-control" id="tripTitle" placeholder="e.g. Thomas + 4 Friends" required></div>
                         <div class="row g-2 mb-3">
-                            <div class="col-6"><label class="form-label small fw-bold text-secondary">ARRIVAL DATE</label><input type="date" class="form-control bg-light border-0 rounded-4 p-3" id="tripStart" required></div>
-                            <div class="col-6"><label class="form-label small fw-bold text-secondary">DEPARTURE DATE</label><input type="date" class="form-control bg-light border-0 rounded-4 p-3" id="tripEnd" required></div>
+                            <div class="col-6"><label class="form-label" for="tripStart">Arriving</label><input type="date" class="form-control" id="tripStart" required></div>
+                            <div class="col-6"><label class="form-label" for="tripEnd">Leaving</label><input type="date" class="form-control" id="tripEnd" required></div>
                         </div>
-                        <div class="mb-3"><label class="form-label small fw-bold text-secondary">ARRIVAL TIME (e.g. 14:00)</label><input type="text" class="form-control bg-light border-0 rounded-4 p-3" id="tripArrival" placeholder="14:00"></div>
-                        <div class="mb-4"><label class="form-label small fw-bold text-secondary">DEPARTURE TIME (e.g. 10:00)</label><input type="text" class="form-control bg-light border-0 rounded-4 p-3" id="tripDeparture" placeholder="10:00"></div>
-                        <button type="submit" class="btn btn-premium w-100 rounded-4 py-3" id="tripSubmitBtn">Confirm Booking</button>
+                        <div class="mb-3"><label class="form-label" for="tripArrival">Arrival time, if you know it</label><input type="text" class="form-control" id="tripArrival" placeholder="14:00"></div>
+                        <div class="mb-4"><label class="form-label" for="tripDeparture">Leaving time, if you know it</label><input type="text" class="form-control" id="tripDeparture" placeholder="10:00"></div>
+                        <button type="submit" class="btn btn-main w-100" id="tripSubmitBtn">Book these dates</button>
                     </form>
                 </div>
             </div>
@@ -556,17 +421,17 @@
 
     <div class="modal fade" id="viewTripModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-5 glass-panel">
-                <div class="modal-header border-0 pb-0 pt-4 px-4">
-                    <h4 class="modal-title fw-bold">Trip Details</h4>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title">Trip details</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div id="viewTripContent"></div>
                     <div id="tripControls" class="mt-4 pt-3 border-top d-none">
                         <div class="d-flex flex-column gap-2">
-                            <button id="editTripBtn" class="btn btn-premium w-100 rounded-4">Edit Trip</button>
-                            <button id="deleteTripBtn" class="btn btn-outline-danger w-100 rounded-4">Cancel Trip</button>
+                            <button id="editTripBtn" class="btn btn-main w-100">Change this trip</button>
+                            <button id="deleteTripBtn" class="btn btn-outline-danger w-100">Cancel this trip</button>
                         </div>
                     </div>
                 </div>
@@ -576,16 +441,16 @@
 
     <div class="modal fade" id="addIssueModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-5 glass-panel bg-white">
-                <div class="modal-header border-0 pb-0 pt-4 px-4"><h4 class="modal-title fw-bold">New Issue</h4><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                <div class="modal-body p-4">
+            <div class="modal-content">
+                <div class="modal-header"><h2 class="modal-title">Report a problem</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                <div class="modal-body">
                     <form id="complaint-form">
-                        <div class="mb-3"><label class="form-label small fw-bold text-secondary">TITLE</label><input type="text" class="form-control bg-light border-0 rounded-4 p-3" id="complaintTitle" required></div>
-                        <div class="mb-3"><label class="form-label small fw-bold text-secondary">PHOTO</label><input type="file" class="form-control bg-light border-0 rounded-4 p-3" id="complaintFile" accept="image/*"></div>
-                        <div class="mb-3"><label class="form-label small fw-bold text-secondary">CATEGORY</label><select class="form-select bg-light border-0 rounded-4 p-3" id="complaintCategory" required><option value="Heating">Heating</option><option value="Plumbing">Plumbing</option><option value="Electrical">Electrical</option><option value="Other">Other</option></select></div>
-                        <div class="mb-3"><label class="form-label small fw-bold text-secondary">DESCRIPTION</label><textarea class="form-control bg-light border-0 rounded-4 p-3" id="complaintDescription" rows="3" required></textarea></div>
-                        <div class="form-check mb-4"><input class="form-check-input" type="checkbox" id="anonymousCheck"><label class="form-check-label text-secondary" for="anonymousCheck">Post Anonymously</label></div>
-                        <button type="submit" class="btn btn-premium w-100 rounded-4 py-3">Publish Report</button>
+                        <div class="mb-3"><label class="form-label" for="complaintTitle">What’s wrong?</label><input type="text" class="form-control" id="complaintTitle" required></div>
+                        <div class="mb-3"><label class="form-label" for="complaintFile">Photo, if it helps</label><input type="file" class="form-control" id="complaintFile" accept="image/*"></div>
+                        <div class="mb-3"><label class="form-label" for="complaintCategory">Type</label><select class="form-select" id="complaintCategory" required><option value="Heating">Heating</option><option value="Plumbing">Plumbing</option><option value="Electrical">Electrical</option><option value="Other">Other</option></select></div>
+                        <div class="mb-3"><label class="form-label" for="complaintDescription">Details</label><textarea class="form-control" id="complaintDescription" rows="3" required></textarea></div>
+                        <div class="form-check mb-4"><input class="form-check-input" type="checkbox" id="anonymousCheck"><label class="form-check-label text-secondary" for="anonymousCheck">Hide my name from the family</label></div>
+                        <button type="submit" class="btn btn-main w-100">Send report</button>
                     </form>
                 </div>
             </div>
@@ -594,24 +459,24 @@
 
     <div class="modal fade" id="resolveIssueModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-5 glass-panel bg-white">
-                <div class="modal-header border-0 pb-0 pt-4 px-4">
-                    <h4 class="modal-title fw-bold">Mark as fixed</h4>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title">Mark as fixed</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <p class="text-secondary small mb-4">Ben will check it before it is closed.</p>
                     <form id="resolve-form">
                         <input type="hidden" id="resolveIssueId" value="">
                         <div class="mb-3">
-                            <label class="form-label small fw-bold text-secondary">PHOTO OF THE FIX</label>
-                            <input type="file" class="form-control bg-light border-0 rounded-4 p-3" id="resolveFile" accept="image/*">
+                            <label class="form-label" for="resolveFile">Photo of the fix, if you have one</label>
+                            <input type="file" class="form-control" id="resolveFile" accept="image/*">
                         </div>
                         <div class="mb-4">
-                            <label class="form-label small fw-bold text-secondary">NOTE (OPTIONAL)</label>
-                            <textarea class="form-control bg-light border-0 rounded-4 p-3" id="resolveNote" rows="2" placeholder="e.g. New washer fitted, drips gone."></textarea>
+                            <label class="form-label" for="resolveNote">Note, if useful</label>
+                            <textarea class="form-control" id="resolveNote" rows="2" placeholder="e.g. New washer fitted, drips gone."></textarea>
                         </div>
-                        <button type="submit" id="resolveSubmitBtn" class="btn btn-premium w-100 rounded-4 py-3">Submit for confirm</button>
+                        <button type="submit" id="resolveSubmitBtn" class="btn btn-main w-100">Mark as fixed</button>
                     </form>
                 </div>
             </div>
@@ -620,18 +485,18 @@
 
     <div class="modal fade" id="leaderboardProfileModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content border-0 shadow-lg rounded-5 glass-panel">
-                <div class="modal-header border-0 pb-0 pt-4 px-4">
+            <div class="modal-content">
+                <div class="modal-header">
                     <div class="d-flex align-items-center gap-3">
                         <div class="leaderboard-avatar" id="profileAvatar">?</div>
                         <div>
-                            <h4 class="modal-title fw-bold m-0" id="profileName">Profile</h4>
+                            <h2 class="modal-title m-0" id="profileName">Profile</h2>
                             <div class="small text-secondary" id="profileEmail"></div>
                         </div>
                     </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div class="d-flex justify-content-between align-items-end mb-4">
                         <div class="section-label mb-0">Total score</div>
                         <div class="leaderboard-score m-0" id="profileScore">0<span>pts</span></div>
@@ -645,12 +510,12 @@
 
     <div class="modal fade" id="installModal" tabindex="-1" aria-labelledby="installModalTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-5 glass-panel">
-                <div class="modal-header border-0 pb-0 pt-4 px-4">
-                    <h4 class="modal-title fw-bold" id="installModalTitle">Install the app</h4>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="installModalTitle">Install the app</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <ol id="install-steps-ios" class="install-steps d-none">
                         <li><span class="install-step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 6.5 12 2.8l4 3.7M8 10H5.5v11h13V10H16"/></svg></span><div><strong>Tap Share</strong><span>In Safari. If you can’t see it, tap the ••• button first.</span></div></li>
                         <li><span class="install-step-icon"><i class="bi bi-plus-square" aria-hidden="true"></i></span><div><strong>Tap Add to Home Screen</strong><span>You may need to scroll down the list.</span></div></li>
@@ -671,7 +536,7 @@
     <div id="offline-banner" class="offline-banner d-none" role="status"><i class="bi bi-wifi-off" aria-hidden="true"></i>You’re offline. Information may be missing or out of date.</div>
 
     <div id="lightbox" class="lightbox-modal" onclick="closeLightbox()">
-        <button class="lightbox-close"><i class="bi bi-x-lg"></i></button>
+        <button class="lightbox-close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
         <img id="lightbox-img" src="" alt="">
         <div id="lightbox-caption" class="lightbox-caption-text"></div>
     </div>

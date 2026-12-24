@@ -1,14 +1,15 @@
 import { collection, query, orderBy, onSnapshot, doc, limit } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 import { db, ADMIN_EMAILS, FAMILY_EMAIL_LIST, LEADERBOARD_SCORING_LIVE, LEADERBOARD_SCORE_FROM, familyName, isKnownFamily, isExcludedEmail, canonicalFamilyEmail } from './config.js';
 import {
-    SUPPLY_KEYS, CHECK_KEYS, supplyLabel, checkLabel,
-    countMissingSupplies, countFailedChecks
+    SUPPLY_KEYS, CHECK_KEYS, supplyLabel
 } from './houseChecklist.js';
-import { todayLocalIso } from './emailTemplate.js';
 import { openTripEditor } from './calendar.js';
+import { today as todayStr, shiftDays, daysBetween, longRange, format, numberWord, escapeHtml } from './dates.js';
+import { rememberTrip, offerFor, offerHtml } from './bringing.js';
 
 let currentUser = null;
-let houseSupplies = null; // null until known
+let houseStatus = null; // null until known
+let bookingsKnown = false;
 let unsubTrip = null;
 let unsubStatus = null;
 let unsubIssues = null;
@@ -38,28 +39,8 @@ const leaderboardState = {
     handovers: []
 };
 
-function escapeHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-
 function displayName(email) {
     return familyName(email);
-}
-
-function todayStr() {
-    return todayLocalIso();
-}
-
-function addDays(dateStr, days) {
-    const [y, m, d] = dateStr.split('-').map(Number);
-    const dt = new Date(y, m - 1, d);
-    dt.setDate(dt.getDate() + days);
-    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
 }
 
 function handoverDay(h) {
@@ -87,7 +68,7 @@ function resolvedDay(issue) {
 }
 
 function findHandoverForBooking(booking, handovers) {
-    const graceEnd = addDays(booking.endDate, 2);
+    const graceEnd = shiftDays(booking.endDate, 2);
     const bookerKey = canonicalFamilyEmail(booking.userEmail);
     const matches = handovers.filter(h => {
         if (canonicalFamilyEmail(h.userEmail) !== bookerKey) return false;
@@ -454,47 +435,34 @@ function startLeaderboard() {
 
 export function initHome(user) {
     currentUser = user;
-    houseSupplies = null;
+    houseStatus = null;
+    bookingsKnown = false;
     leaderboardState.bookings = [];
     leaderboardState.handovers = [];
 
     startTripListener();
     startStatusListener();
     startIssuesListener();
-    startShoppingAndNoteWidgets();
+    startLastNoteListener();
     startLeaderboard();
-    renderMyTrip();
 }
 
-function startShoppingAndNoteWidgets() {
+/** The last guests' note, or else the food they left. Hidden if they left neither. */
+function startLastNoteListener() {
     if (unsubLastHandover) unsubLastHandover();
 
-    // Shopping list + house status already come from house/status via startStatusListener —
-    // also render shopping list there. Latest handover note:
     const q = query(collection(db, 'handover_reports'), orderBy('timestamp', 'desc'), limit(1));
     unsubLastHandover = onSnapshot(q, (snap) => {
-        const el = document.getElementById('last-handover-note');
-        if (!el) return;
-        if (snap.empty) {
-            el.innerHTML = `<div class="text-secondary small">No handover notes yet. First family to sign off sets the tone.</div>`;
-            return;
-        }
-        const r = snap.docs[0].data();
-        const who = familyName(r.userEmail) || 'Someone';
-        const note = (r.nextGuestNote || '').trim();
-        const food = (r.foodDetails || '').trim();
-        if (note) {
-            el.innerHTML = `
-                <div class="fst-italic mb-2">“${escapeHtml(note)}”</div>
-                <div class="small text-secondary">— ${escapeHtml(who)}</div>`;
-        } else if (food) {
-            el.innerHTML = `
-                <div class="small text-secondary mb-1">Food left behind:</div>
-                <div class="mb-2">${escapeHtml(food)}</div>
-                <div class="small text-secondary">— ${escapeHtml(who)}</div>`;
-        } else {
-            el.innerHTML = `<div class="text-secondary small">${escapeHtml(who)} signed off but left no note. Add one next time!</div>`;
-        }
+        const last = snap.empty ? null : snap.docs[0].data();
+        const note = (last?.nextGuestNote || '').trim();
+        const food = (last?.foodDetails || '').trim();
+        const text = note || (food && `There’s some food left: ${food}`);
+
+        document.getElementById('home-notes').classList.toggle('d-none', !text);
+        if (!text) return;
+        const when = last.timestamp?.toDate?.().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+        document.getElementById('last-handover-note').textContent = text;
+        document.getElementById('last-handover-by').textContent = [familyName(last.userEmail), when].filter(Boolean).join(', ');
     });
 }
 
@@ -506,6 +474,7 @@ function startTripListener() {
             .map(d => ({ ...d.data(), id: d.id }))
             .filter(b => b.startDate && b.endDate);
         leaderboardState.bookings = bookings;
+        bookingsKnown = true;
         renderMyTrip();
         renderLeaderboard();
     });
@@ -515,17 +484,6 @@ function isMine(booking, email) {
     return canonicalFamilyEmail(booking.userEmail) === canonicalFamilyEmail(email);
 }
 
-/** "Fri 8 Jan to Sun 10 Jan" */
-function formatStay(startIso, endIso) {
-    const format = (iso) => {
-        const [y, m, d] = iso.split('-').map(Number);
-        return new Date(y, m - 1, d)
-            .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
-            .replace(',', '');
-    };
-    return startIso === endIso ? format(startIso) : `${format(startIso)} to ${format(endIso)}`;
-}
-
 /** My current stay, or else my next one. */
 function findMyTrip(today) {
     return leaderboardState.bookings
@@ -533,197 +491,118 @@ function findMyTrip(today) {
         .sort((a, b) => a.startDate.localeCompare(b.startDate))[0] || null;
 }
 
-function daysUntil(iso, today) {
-    const [a, b] = [today, iso].map(s => {
-        const [y, m, d] = s.split('-').map(Number);
-        return Date.UTC(y, m - 1, d);
-    });
-    return Math.round((b - a) / 86400000);
-}
-
-function bringHtml(days) {
-    // Too early to say what will be missing.
-    if (days > 7 || !houseSupplies) return '';
-    const missing = SUPPLY_KEYS.filter(k => houseSupplies[k] !== true);
-    if (!missing.length) return '<p class="mb-0">The house is well stocked. No basics to bring.</p>';
-    return `
-        <p class="fw-bold mb-2">Please bring</p>
-        <ul class="list-unstyled mb-0 shopping-chips">
-            ${missing.map(k => `<li><span class="shop-chip">${escapeHtml(supplyLabel(k))}</span></li>`).join('')}
-        </ul>`;
-}
-
-/** Top card on Home: changes with where you are in your trip. */
+/** Top of Home: changes with where you are in your trip. */
 function renderMyTrip() {
-    const card = document.getElementById('my-trip');
-    if (!card || !currentUser) return;
+    if (!currentUser || !bookingsKnown) return;
 
     const today = todayStr();
     const trip = findMyTrip(today);
     const staying = Boolean(trip) && trip.startDate <= today;
-
-    card.classList.toggle('d-none', !trip);
-    const bookTitle = document.getElementById('book-title');
-    if (bookTitle) bookTitle.textContent = trip ? 'Plan another stay' : 'Book your dates';
+    rememberTrip(trip);
     arrangeHome(staying);
+
+    const main = (action, label) => `<button type="button" class="btn btn-light-solid" data-trip-action="${action}">${label}</button>`;
+    const other = (action, label) => `<button type="button" class="btn btn-light-line" data-trip-action="${action}">${label}</button>`;
+
+    let title, text, buttons;
     if (!trip) {
-        card.innerHTML = '';
-        return;
-    }
-
-    const dates = `<p class="my-trip-dates">${escapeHtml(formatStay(trip.startDate, trip.endDate))}</p>`;
-    const change = '<button type="button" class="btn btn-lg my-trip-alt" data-trip-action="change">Change my trip</button>';
-    const broken = '<button type="button" class="btn btn-lg my-trip-alt" data-trip-action="broken">Something’s broken</button>';
-    const checklist = '<button type="button" class="btn btn-premium btn-lg" data-trip-action="checklist">Open the leaving checklist</button>';
-
-    let heading, body, buttons;
-    if (!staying) {
-        const days = daysUntil(trip.startDate, today);
-        heading = days === 1 ? 'You’re going tomorrow' : `You’re going in ${days} days`;
-        body = dates + bringHtml(days);
-        buttons = change;
+        title = 'Book your dates';
+        text = 'See who’s there and choose your days.';
+        buttons = main('calendar', 'Open the calendar');
+    } else if (!staying) {
+        const days = daysBetween(today, trip.startDate);
+        title = days === 1 ? 'You’re going tomorrow' : `${numberWord(days)} days to go`;
+        text = longRange(trip.startDate, trip.endDate);
+        buttons = main('calendar', 'Open the calendar') + other('change', 'Change my trip');
     } else if (trip.endDate > today) {
-        heading = 'Enjoy your stay';
-        body = dates;
-        buttons = broken + change;
+        title = 'Enjoy your stay';
+        text = `Until ${format(trip.endDate, { weekday: 'long', day: 'numeric', month: 'long' })}`;
+        buttons = main('broken', 'Report a problem') + other('change', 'Change my trip');
     } else if (findHandoverForBooking(trip, leaderboardState.handovers)) {
-        heading = 'All signed off, thank you';
-        body = '<p class="mb-0">Have a safe journey home.</p>';
-        buttons = '';
+        title = 'All signed off';
+        text = 'Thank you, and have a safe journey home.';
+        buttons = main('calendar', 'Plan another stay');
     } else {
-        heading = 'Leaving today?';
-        body = '<p class="mb-0">Tick off what’s left in the house, so the next family knows what to bring. It takes two minutes.</p>';
-        buttons = checklist + broken;
+        title = 'Leaving today?';
+        text = 'Two minutes to tick off what’s left, so the next family knows what to bring.';
+        buttons = main('checklist', 'Open the checklist') + other('broken', 'Report a problem');
     }
 
-    card.innerHTML = `
-        <h2 class="home-block-title">${heading}</h2>
-        ${body}
-        ${buttons ? `<div class="my-trip-actions">${buttons}</div>` : ''}`;
+    document.getElementById('trip-title').textContent = title;
+    document.getElementById('trip-text').textContent = text;
+    const box = document.getElementById('trip-actions');
+    box.innerHTML = buttons;
 
     const actions = {
+        calendar: () => { location.hash = 'calendar'; },
         change: () => openTripEditor(trip),
         broken: () => bootstrap.Modal.getOrCreateInstance(document.getElementById('addIssueModal')).show(),
         checklist: () => { location.hash = 'stock'; }
     };
-    card.querySelectorAll('[data-trip-action]').forEach(btn => {
+    box.querySelectorAll('[data-trip-action]').forEach(btn => {
         btn.addEventListener('click', actions[btn.dataset.tripAction]);
     });
 }
 
-/** At the house, WiFi and the last guests' note come before planning another stay. */
+/** At the house, WiFi and the last guests' note come first. */
 function arrangeHome(staying) {
     const stack = document.getElementById('home-stack');
     const order = staying
-        ? ['my-trip', 'home-wifi', 'home-notes', 'home-today', 'home-book', 'install-card']
-        : ['my-trip', 'home-book', 'home-today', 'home-notes', 'home-wifi', 'install-card'];
+        ? ['home-wifi', 'home-notes', 'home-today', 'home-bring', 'install-card']
+        : ['home-today', 'home-bring', 'home-notes', 'home-wifi', 'install-card'];
     if (stack.dataset.order === String(staying)) return;
     stack.dataset.order = String(staying);
     order.forEach(id => stack.append(document.getElementById(id)));
 }
 
 function startStatusListener() {
-    const docRef = doc(db, 'house', 'status');
-
     if (unsubStatus) unsubStatus();
 
-    unsubStatus = onSnapshot(docRef, (docSnap) => {
-        const el = document.getElementById('widget-status');
-        if (!el) return;
-
-        if (docSnap.exists()) {
-            const data = docSnap.data();
-            const supplies = data.supplies || {};
-            const checks = data.checks || {};
-            const missingCount = countMissingSupplies(supplies);
-            const failedChecks = countFailedChecks(checks);
-            houseSupplies = supplies;
-            renderMyTrip();
-
-            let icon, text, subtext;
-
-            if (missingCount > 0 || failedChecks > 0) {
-                icon = 'bi-exclamation-circle-fill text-danger';
-                text = 'Needs attention';
-                const bits = [];
-                if (missingCount) bits.push(`${missingCount} empty`);
-                if (failedChecks) bits.push(`${failedChecks} checks open`);
-                subtext = bits.join(' · ');
-            } else if (data.laundry) {
-                icon = 'bi-basket-fill text-warning';
-                text = 'Laundry Waiting';
-                subtext = 'Check hallway/bathroom';
-            } else {
-                icon = 'bi-check-circle-fill text-success';
-                text = 'House is Ready';
-                subtext = 'All Clean & Stocked';
-            }
-
-            el.innerHTML = `
-                <div class="d-flex align-items-center gap-3">
-                    <i class="bi ${icon} fs-1"></i>
-                    <div class="lh-1">
-                        <div class="small fw-bold text-secondary">LIVE STATE</div>
-                        <div class="fw-bold fs-5 text-dark">${text}</div>
-                        <div class="small text-secondary">${subtext}</div>
-                    </div>
-                </div>
-            `;
-
-            const shop = document.getElementById('shopping-list-widget');
-            if (shop) {
-                const empty = SUPPLY_KEYS.filter(k => supplies[k] !== true);
-                if (!empty.length) {
-                    shop.innerHTML = `<div class="text-success small fw-bold"><i class="bi bi-check-circle me-1"></i>Nothing to buy — stockroom looks full.</div>`;
-                } else {
-                    shop.innerHTML = `
-                        <ul class="list-unstyled mb-0 shopping-chips">
-                            ${empty.map(k => `<li><span class="shop-chip">${escapeHtml(supplyLabel(k))}</span></li>`).join('')}
-                        </ul>
-                        <div class="small text-secondary mt-3">Open Stockroom to update after shopping.</div>`;
-                }
-            }
-        } else {
-            el.innerHTML = `<div class="text-secondary small">Status unknown.</div>`;
-            const shop = document.getElementById('shopping-list-widget');
-            if (shop) shop.innerHTML = `<div class="text-secondary small">No stock data yet.</div>`;
-        }
+    unsubStatus = onSnapshot(doc(db, 'house', 'status'), (docSnap) => {
+        houseStatus = docSnap.exists() ? docSnap.data() : null;
+        renderHouse();
     });
 }
 
-function startIssuesListener() {
-    const q = query(collection(db, 'complaints'));
+function renderHouse() {
+    const line = document.getElementById('widget-status');
+    const section = document.getElementById('home-bring');
+    section.classList.toggle('d-none', !houseStatus);
+    if (!houseStatus) {
+        line.textContent = 'Not checked yet';
+        return;
+    }
 
+    const missing = SUPPLY_KEYS.filter(k => houseStatus.supplies?.[k] !== true);
+    const open = missing.filter(k => !offerFor(houseStatus, k));
+    line.textContent = missing.length
+        ? `${numberWord(missing.length)} thing${missing.length === 1 ? '' : 's'} missing`
+        : 'Fully stocked';
+
+    document.getElementById('bring-text').textContent = !missing.length
+        ? 'Nothing this time. The house is fully stocked.'
+        : open.length
+            ? 'The house is running out of these. Say what you’ll bring, so nobody buys it twice.'
+            : 'Everything is taken care of. Thank you!';
+    document.getElementById('bring-list').innerHTML = missing.map(k => `
+        <li><b>${escapeHtml(supplyLabel(k))}</b>${offerHtml(houseStatus, k, supplyLabel(k))}</li>`).join('');
+}
+
+function startIssuesListener() {
     if (unsubIssues) unsubIssues();
 
-    unsubIssues = onSnapshot(q, (snapshot) => {
+    unsubIssues = onSnapshot(query(collection(db, 'complaints')), (snapshot) => {
+        const isAdmin = ADMIN_EMAILS.includes(currentUser?.email);
         let count = 0;
         snapshot.forEach(docSnap => {
-            const s = docSnap.data().status;
-            if (s === 'pending' || s === 'approved' || s === 'fix_pending') count++;
+            const issue = docSnap.data();
+            // A report still waiting for approval is only visible to its author and Ben.
+            const visible = isAdmin || issue.userEmail === currentUser?.email;
+            if (issue.status === 'approved' || issue.status === 'fix_pending' || (issue.status === 'pending' && visible)) count++;
         });
 
-        const el = document.getElementById('widget-issues');
-        if (!el) return;
-
-        if (count > 0) {
-            el.innerHTML = `
-                <div class="d-flex align-items-center justify-content-between">
-                    <div>
-                        <div class="display-5 fw-bold text-danger mb-0 lh-1">${count}</div>
-                        <div class="small text-danger fw-bold">Active Issue${count > 1 ? 's' : ''}</div>
-                    </div>
-                    <i class="bi bi-tools text-danger opacity-25" style="font-size: 2.5rem;"></i>
-                </div>`;
-        } else {
-            el.innerHTML = `
-                <div class="d-flex align-items-center justify-content-between">
-                    <div>
-                        <div class="display-5 fw-bold text-success mb-0 lh-1">0</div>
-                        <div class="small text-success fw-bold">All Good</div>
-                    </div>
-                    <i class="bi bi-shield-check text-success opacity-25" style="font-size: 2.5rem;"></i>
-                </div>`;
-        }
+        document.getElementById('widget-issues').textContent = count
+            ? `${numberWord(count)} repair${count === 1 ? '' : 's'} open`
+            : 'Nothing to fix';
     });
 }

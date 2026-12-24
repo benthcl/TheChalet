@@ -1,13 +1,13 @@
 {
   "name": "The Chalet",
   "short_name": "Chalet",
-  "description": "Family portal for the chalet — trips, board, stock & weather.",
+  "description": "Family portal for the chalet — trips, board, checklist & weather.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#1f3d32",
-  "theme_color": "#1f3d32",
+  "background_color": "#14305e",
+  "theme_color": "#14305e",
   "lang": "en",
   "icons": [
     {
