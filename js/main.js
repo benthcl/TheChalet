@@ -3,12 +3,13 @@ import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https:/
 import { auth, familyName } from './config.js';
 import { initIssues, cleanupIssues } from './issues.js';
 import { initCalendar, cleanupCalendar, refreshCalendar } from './calendar.js';
-import { initStock, cleanupStock } from './stock.js';
+import { initStock, cleanupStock, refreshStockAccess } from './stock.js';
 import { initWeather, refreshWeatherView, cleanupWeather } from './weather.js';
 import {
     canUseDevMode,
     toggleDevMode,
-    isDevMode
+    isDevMode,
+    IS_LOCAL
 } from './devMode.js';
 import { initTheme, toggleTheme } from './theme.js';
 import { initInstall } from './install.js';
@@ -78,6 +79,25 @@ function setActiveNav(section) {
     });
 }
 
+/** Section named in the address, e.g. #stock. Unknown or missing means home. */
+function sectionFromHash() {
+    const name = location.hash.slice(1);
+    return Object.hasOwn(SECTION_GROUPS, name) ? name : 'home';
+}
+
+/** Open a section through the address, so Back and direct links work. */
+function goTo(section) {
+    if (sectionFromHash() === section) showSection(section);
+    else location.hash = section;
+}
+
+function closeOverlays() {
+    document.querySelectorAll('.modal.show').forEach(el => bootstrap.Modal.getInstance(el)?.hide());
+    const sheet = document.getElementById('more-sheet');
+    if (sheet) bootstrap.Offcanvas.getInstance(sheet)?.hide();
+    window.closeLightbox();
+}
+
 function showSection(section) {
     if (!section) return;
     setActiveNav(section);
@@ -90,6 +110,7 @@ function showSection(section) {
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (section === 'calendar') refreshCalendar();
     if (section === 'weather') refreshWeatherView();
+    if (section === 'stock') refreshStockAccess();
 }
 
 // AUTH LISTENER
@@ -110,6 +131,7 @@ onAuthStateChanged(auth, (user) => {
         initHome(user);
         initWeather();
         initWifi(user);
+        showSection(sectionFromHash());
     } else {
         if (loginScreen) loginScreen.classList.remove('d-none');
         if (dashboard) dashboard.classList.add('d-none');
@@ -153,6 +175,10 @@ document.getElementById('logout-button')?.addEventListener('click', () => signOu
 
 document.getElementById('dev-mode-button')?.addEventListener('click', () => {
     if (!canUseDevMode(auth.currentUser?.email)) return;
+    if (IS_LOCAL) {
+        Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Always on when running locally', showConfirmButton: false, timer: 2200 });
+        return;
+    }
     const next = toggleDevMode();
     syncDevModeUi(auth.currentUser?.email);
     Swal.fire({
@@ -175,8 +201,14 @@ document.getElementById('theme-toggle')?.addEventListener('click', () => {
 document.querySelectorAll('[data-section]').forEach(link => {
     link.addEventListener('click', (e) => {
         e.preventDefault();
-        showSection(link.dataset.section);
+        goTo(link.dataset.section);
     });
+});
+
+window.addEventListener('hashchange', () => {
+    if (!auth.currentUser) return;
+    closeOverlays();
+    showSection(sectionFromHash());
 });
 
 setActiveNav('home');

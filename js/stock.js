@@ -22,8 +22,7 @@ export async function initStock(currentUser) {
     if(!currentUser) return; 
     currentUserEmail = currentUser.email;
     
-    isAuthorizedToEdit = await checkActiveBooking(currentUser);
-    updateEditPermissions();
+    await refreshStockAccess();
 
     const docRef = doc(db, 'house', 'status');
     if (unsubscribe) unsubscribe();
@@ -46,6 +45,20 @@ export async function initStock(currentUser) {
 
     loadHandoverReports();
     initScrollListener();
+}
+
+/** Who may edit depends on today's bookings, so check again each time the page opens. */
+export async function refreshStockAccess() {
+    const email = currentUserEmail;
+    if (!email) return;
+    try {
+        const allowed = await checkActiveBooking({ email });
+        if (email !== currentUserEmail) return;
+        isAuthorizedToEdit = allowed;
+    } catch (err) {
+        console.warn('Could not check stock access:', err.message);
+    }
+    updateEditPermissions();
 }
 
 // --- SMART SCROLL LOGIC ---
@@ -427,4 +440,6 @@ window.deleteHandoverReport = async (id) => {
 export function cleanupStock() {
     if (unsubscribe) unsubscribe();
     if (unsubscribeReports) unsubscribeReports();
+    currentUserEmail = "";
+    isAuthorizedToEdit = false;
 }

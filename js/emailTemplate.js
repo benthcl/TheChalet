@@ -92,11 +92,16 @@ function asset(siteUrl, path) {
     return `${String(siteUrl || '').replace(/\/+$/, '')}/${path}`;
 }
 
+/** Link straight to one section, e.g. sectionUrl(url, 'stock'). */
+function sectionUrl(siteUrl, section) {
+    return `${siteUrl || ''}#${section}`;
+}
+
 /**
  * Outer shell: pine header wordmark, chalet banner, paper card, CTA, footer.
  * The banner is decorative — everything still reads if images are blocked.
  */
-function shell({ eyebrow, heading, tag = '', preheader = '', bodyHtml, ctaLabel, siteUrl }) {
+function shell({ eyebrow, heading, tag = '', preheader = '', bodyHtml, ctaLabel, ctaUrl, siteUrl, reason = 'you are on the family list for The Chalet' }) {
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -147,7 +152,7 @@ function shell({ eyebrow, heading, tag = '', preheader = '', bodyHtml, ctaLabel,
             <table role="presentation" cellpadding="0" cellspacing="0" border="0">
               <tr>
                 <td style="background:${C.pine};border-radius:999px">
-                  <a href="${escapeHtml(siteUrl)}" style="display:inline-block;padding:13px 28px;font-family:${FONT_BODY};font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;letter-spacing:0.3px">${escapeHtml(ctaLabel)} &rarr;</a>
+                  <a href="${escapeHtml(ctaUrl || siteUrl)}" style="display:inline-block;padding:13px 28px;font-family:${FONT_BODY};font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;letter-spacing:0.3px">${escapeHtml(ctaLabel)} &rarr;</a>
                 </td>
               </tr>
             </table>
@@ -157,10 +162,10 @@ function shell({ eyebrow, heading, tag = '', preheader = '', bodyHtml, ctaLabel,
         <tr>
           <td style="background:${C.mist};padding:20px 32px;border-top:1px solid ${C.line}">
             <div style="font-family:${FONT_BODY};font-size:12px;line-height:1.7;color:${C.muted}">
-              You are getting this because you are on the family list for The Chalet.<br>
-              <a href="${escapeHtml(siteUrl)}" style="color:${C.pineMid};text-decoration:underline">Calendar</a> &nbsp;&middot;&nbsp;
-              <a href="${escapeHtml(siteUrl)}" style="color:${C.pineMid};text-decoration:underline">Stockroom</a> &nbsp;&middot;&nbsp;
-              <a href="${escapeHtml(siteUrl)}" style="color:${C.pineMid};text-decoration:underline">Board</a>
+              You are getting this because ${escapeHtml(reason)}.<br>
+              <a href="${escapeHtml(sectionUrl(siteUrl, 'calendar'))}" style="color:${C.pineMid};text-decoration:underline">Calendar</a> &nbsp;&middot;&nbsp;
+              <a href="${escapeHtml(sectionUrl(siteUrl, 'stock'))}" style="color:${C.pineMid};text-decoration:underline">Stockroom</a> &nbsp;&middot;&nbsp;
+              <a href="${escapeHtml(sectionUrl(siteUrl, 'issues'))}" style="color:${C.pineMid};text-decoration:underline">Board</a>
             </div>
           </td>
         </tr>
@@ -347,7 +352,7 @@ export function renderBookingEmail({
         `Depart: ${formatLongDate(endDate)}${departureTime ? ` at ${departureTime}` : ''}`,
         nights ? `Length: ${plural(nights, 'night')}` : null,
         '',
-        `Full calendar: ${siteUrl}`
+        `Full calendar: ${sectionUrl(siteUrl, 'calendar')}`
     ].filter(Boolean).join('\n');
 
     const lead = isUpdate
@@ -374,6 +379,7 @@ export function renderBookingEmail({
             preheader: `${range}${nights ? ` · ${plural(nights, 'night')}` : ''}`,
             bodyHtml,
             ctaLabel: 'View the calendar',
+            ctaUrl: sectionUrl(siteUrl, 'calendar'),
             siteUrl
         })
     };
@@ -399,7 +405,7 @@ export function renderHandoverEmail({
         '',
         note ? `Note for the next guests: ${note}` : 'No note left.',
         '',
-        `Stockroom: ${siteUrl}`
+        `Stockroom: ${sectionUrl(siteUrl, 'stock')}`
     ].filter(Boolean).join('\n');
 
     const bodyHtml = [
@@ -429,6 +435,7 @@ export function renderHandoverEmail({
                 : (note || 'Everything stocked and checked.').slice(0, 100),
             bodyHtml,
             ctaLabel: 'Check the Stockroom',
+            ctaUrl: sectionUrl(siteUrl, 'stock'),
             siteUrl
         })
     };
@@ -445,7 +452,7 @@ export function renderIssueEmail({ who, title, category, description = '', siteU
         `Category: ${category}`,
         desc ? `Details: ${desc}` : null,
         '',
-        `Vote on the board: ${siteUrl}`
+        `Vote on the board: ${sectionUrl(siteUrl, 'issues')}`
     ].filter(Boolean).join('\n');
 
     const bodyHtml = [
@@ -466,6 +473,7 @@ export function renderIssueEmail({ who, title, category, description = '', siteU
             preheader: `${category} · reported by ${who}`,
             bodyHtml,
             ctaLabel: 'Vote on the board',
+            ctaUrl: sectionUrl(siteUrl, 'issues'),
             siteUrl
         })
     };
@@ -482,7 +490,7 @@ export function renderIssueResolvedEmail({
         category ? `Category: ${category}` : null,
         cleanNote ? `Note: ${cleanNote}` : null,
         '',
-        `See the board: ${siteUrl}`
+        `See the board: ${sectionUrl(siteUrl, 'issues')}`
     ].filter(Boolean).join('\n');
 
     const bodyHtml = [
@@ -503,7 +511,73 @@ export function renderIssueResolvedEmail({
             preheader: `${who} fixed it · ${category || 'Chalet'}`,
             bodyHtml,
             ctaLabel: 'See the board',
+            ctaUrl: sectionUrl(siteUrl, 'issues'),
             siteUrl
+        })
+    };
+}
+
+const LONG_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** To the booker shortly before arrival. Only sent when something is missing. */
+export function renderArrivalReminderEmail({
+    who, startDate, endDate, arrivalTime = '', departureTime = '',
+    missing = [], lastNote = null, siteUrl = ''
+}) {
+    const d = parseLocalDate(startDate);
+    const day = d ? LONG_WEEKDAYS[d.getDay()] : 'soon';
+    const things = plural(missing.length, 'thing');
+    const note = String(lastNote?.text || '').trim();
+    const url = sectionUrl(siteUrl, 'stock');
+
+    const text = [
+        `Hello ${who},`,
+        `The house is running low on a few basics. If you can, please bring: ${missing.join(', ')}.`,
+        note ? `Note from ${lastNote.who}: ${note}` : null,
+        `See the shopping list: ${url}`
+    ].filter(Boolean).join('\n\n');
+
+    const bodyHtml = [
+        paragraph(`Hello ${escapeHtml(who)}, the house is running low on a few basics. If you can, please bring these with you.`),
+        listCard('Please bring', missing, 'buy'),
+        note ? noteCard(`Note from ${lastNote.who}`, `&ldquo;${escapeHtml(note)}&rdquo;`) : '',
+        dateTicket({ startDate, endDate, arrivalTime, departureTime })
+    ].join('');
+
+    return {
+        subject: `Coming to the chalet ${day}? ${things} to bring`,
+        text,
+        html: shell({
+            eyebrow: 'Before you arrive',
+            heading: `${things} to bring on ${day}`,
+            preheader: missing.join(', '),
+            bodyHtml,
+            ctaLabel: 'See the shopping list',
+            ctaUrl: url,
+            siteUrl,
+            reason: 'you booked this stay'
+        })
+    };
+}
+
+/** To the booker the evening before they leave. */
+export function renderLeavingReminderEmail({ who, siteUrl = '' }) {
+    const url = sectionUrl(siteUrl, 'stock');
+    const lead = 'we hope you had a lovely stay. Before you go, please tick off what is left in the house, so the next family knows what to bring.';
+    const after = 'When you have finished, press Sign-Off & Publish Report. That tells the family the house is ready.';
+
+    return {
+        subject: 'Leaving tomorrow? Two minutes for the next family',
+        text: [`Hello ${who}, ${lead}`, after, `Open the leaving checklist: ${url}`].join('\n\n'),
+        html: shell({
+            eyebrow: 'Before you leave',
+            heading: 'Two minutes for the next family',
+            preheader: 'Please tick off what is left in the house.',
+            bodyHtml: paragraph(`Hello ${escapeHtml(who)}, ${escapeHtml(lead)}`) + paragraph(escapeHtml(after)),
+            ctaLabel: 'Open the leaving checklist',
+            ctaUrl: url,
+            siteUrl,
+            reason: 'you booked this stay'
         })
     };
 }

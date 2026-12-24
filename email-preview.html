@@ -24,7 +24,7 @@
 <div class="grid" id="grid"></div>
 
 <script type="module">
-import { renderBookingEmail, renderHandoverEmail, renderIssueEmail, renderIssueResolvedEmail } from './js/emailTemplate.js';
+import { renderBookingEmail, renderHandoverEmail, renderIssueEmail, renderIssueResolvedEmail, renderArrivalReminderEmail, renderLeavingReminderEmail } from './js/emailTemplate.js';
 
 // Resolve against wherever this page is served from, so the banner
 // loads both locally and on GitHub Pages.
@@ -40,6 +40,12 @@ const trips = [
 ];
 
 const samples = [
+    ['Reminder before arriving (booker only)', renderArrivalReminderEmail({
+        who: 'Micky', startDate: '2026-10-24', endDate: '2026-10-31', arrivalTime: '14:00',
+        missing: ['Toilet Roll', 'Logs', 'Milk'],
+        lastNote: { who: 'Alex', text: 'Fresh sheets on all the beds.' }, siteUrl
+    })],
+    ['Reminder before leaving (booker only)', renderLeavingReminderEmail({ who: 'Micky', siteUrl })],
     ['New booking', renderBookingEmail({
         action: 'booked', who: 'Ben', title: 'Ben + 3',
         startDate: '2026-10-07', endDate: '2026-10-09',

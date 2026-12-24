@@ -8,11 +8,15 @@ const DEFAULTS = {
     subjectPrefix: true
 };
 
+/** Local copies share the real family data, so family emails are always muted there. */
+export const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+
 function normalizeEmail(email) {
     return String(email || '').toLowerCase().trim();
 }
 
 function readRaw() {
+    if (IS_LOCAL) return { ...DEFAULTS, enabled: true };
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return { ...DEFAULTS };
